@@ -43,7 +43,7 @@
 - **XSS 防护**：全部用户文本走 `textContent`/el() 工具；图片仅允许 `data:image/` URL（regex 白名单）。新增渲染代码必须遵守。**密码类字段例外**：绝不过 checkXSS（见 channelStore 条目）。
 - **服务器 join 加固**：`peer_name` 服务端强制 ≤24 且非空；join 处理器整体 try/catch，失败时回滚已写入的房间状态并 emit `joinError`；防爆破计数按 IP（`normalizeIp` 归一，10 次/60s 冷却）。
 - **Chromium 远端流 WebAudio 静音 bug**：远端 WebRTC 流必须挂一个 muted `<audio>` 预热元件（见 `audio.js _prime`），否则 GainNode 抽头无声；AudioContext 被挂起时播放/发送走 `<audio>` 元件回退，恢复后由 `statechange` 自动迁移（`channel.js onCtxStateChange`/`syncMicPipeline`）。
-- **localStorage 键**：`vc_nick`、`vc_audio_settings`（含音乐模式/码率滑块）、`vc_peer_volumes`（按昵称记忆）、`vc_avatar`（自定义头像 data URL）、`vc_send_key`（Enter/Ctrl+Enter 发送偏好）、`vc_sound_settings`（操作音效，可含自定义音效 data:audio/ URL，上限 512KB）、`vc_notify`（被 @ 桌面通知开关）、`vc_fav_channels`（首页收藏）、`vc_recent_channels`（首页最近访问）、`vc_lang`（语言 zh/en）、`vc_host_token_<channelId>`（主持人凭据，默认 30 天）、`vc_chan_pw_<channelId>`（记住的频道密码）；首页「清除全部」会一并清理（`vc_theme` 主题偏好刻意保留，值域 dark/light/auto）。
+- **localStorage 键**：`vc_nick`、`vc_audio_settings`（含音乐模式/码率滑块）、`vc_peer_volumes`（按昵称记忆）、`vc_avatar`（自定义头像 data URL）、`vc_send_key`（Enter/Ctrl+Enter 发送偏好）、`vc_sound_settings`（操作音效，可含自定义音效 data:audio/ URL，上限 512KB）、`vc_notify`（被 @ 桌面通知开关）、`vc_fav_channels`（首页收藏）、`vc_lang`（语言 zh/en）、`vc_host_token_<channelId>`（主持人凭据，默认 30 天）、`vc_chan_pw_<channelId>`（记住的频道密码）；首页「清除全部」会一并清理（`vc_theme` 主题偏好刻意保留，值域 dark/light/auto）。
 - **管理后台**：未配置 `CHANNEL_ADMIN_PASSWORD`+`CHANNEL_ADMIN_JWT_SECRET` 时 /admin 与 API 全部 404（无不安全默认值）；host 登录 JWT 用 `CHANNEL_HOST_JWT_EXP`（默认 30d）。恢复备份是全量替换：备份里没有的频道其历史会被清除。
 - **语法检查前端 ES Modules**：`node --check` 需先复制为 `.mjs`。
 - **i18n**：改 UI 文案须同时更新 zh/en 两个词典（JSON 4 空格缩进，结尾单个换行）。

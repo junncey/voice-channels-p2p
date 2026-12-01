@@ -1,8 +1,7 @@
 /**
  * 首页 — 公开频道列表，轮询在线人数。其上是纯本地的
- * 导航辅助：对已加载列表的实时搜索、按频道收藏
- * 与「最近访问」一行（全部存 localStorage，
- * 不涉及服务器状态）。
+ * 导航辅助：对已加载列表的实时搜索与按频道收藏
+ * （全部存 localStorage，不涉及服务器状态）。
  */
 
 import { api } from '/js/core/api.js';
@@ -25,11 +24,8 @@ const CONFIG_KEYS = [
     'vc_sound_settings',
     'vc_notify',
     'vc_fav_channels',
-    'vc_recent_channels',
 ];
 const FAV_KEY = 'vc_fav_channels'; // [频道 ID]
-const RECENT_KEY = 'vc_recent_channels'; // [{id, ts}] 新的在前
-const RECENT_MAX = 6;
 
 const MOON_SVG =
     '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>';
@@ -106,7 +102,7 @@ function bindCreateTemp() {
     });
 }
 
-// ----- 收藏 + 最近访问（仅 localStorage） -----
+// ----- 收藏（仅 localStorage） -----
 
 function loadList(key) {
     try {
@@ -129,18 +125,6 @@ function toggleFavorite(id) {
     localStorage.setItem(FAV_KEY, JSON.stringify(favs.slice(0, 50)));
     render();
 }
-
-function noteVisit(id) {
-    const recent = loadList(RECENT_KEY).filter((item) => item && item.id !== id);
-    recent.unshift({ id, ts: Date.now() });
-    localStorage.setItem(RECENT_KEY, JSON.stringify(recent.slice(0, RECENT_MAX)));
-}
-
-// 拦截所有频道卡片链接，让访问在跳转前先记入「最近访问」
-document.addEventListener('click', (event) => {
-    const card = event.target.closest?.('a.channel-card');
-    if (card?.dataset?.id) noteVisit(card.dataset.id);
-});
 
 // ----- 对已加载列表的实时搜索 -----
 
@@ -183,11 +167,6 @@ function render() {
     grid.replaceChildren(...shown.map(renderCard));
     $('#emptyState').classList.toggle('hidden', cache.length > 0);
 
-    renderGroupRow(
-        $('#recentRow'),
-        $('#recentGrid'),
-        loadList(RECENT_KEY).map((item) => item.id)
-    );
     renderGroupRow($('#favRow'), $('#favGrid'), loadFavorites());
     renderLiveSummary();
 }
@@ -202,7 +181,7 @@ function renderLiveSummary() {
     $('#liveSummary').classList.toggle('on', total > 0);
 }
 
-/** 单个可选分组行（收藏 / 最近访问）；无卡片时隐藏。 */
+/** 单个可选分组行（收藏）；无卡片时隐藏。 */
 function renderGroupRow(row, grid, ids) {
     const byId = new Map(cache.map((channel) => [channel.id, channel]));
     // 搜索词同样过滤分组；未知 ID（已删除/临时房间）自然淘汰
@@ -251,7 +230,7 @@ function renderCard(channel) {
     const lit = channel.online > 0 && !busy;
     return el(
         'a',
-        { class: 'channel-card', href: `/c/${encodeURIComponent(channel.id)}`, dataset: { id: channel.id } },
+        { class: 'channel-card', href: `/c/${encodeURIComponent(channel.id)}` },
         el(
             'div',
             { class: 'channel-card-main' },
