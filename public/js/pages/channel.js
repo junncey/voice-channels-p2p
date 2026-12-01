@@ -574,7 +574,16 @@ async function boot() {
     $('#channelName').textContent = channelMeta.name || channelId;
     $('#channelDesc').textContent = channelMeta.description || '';
     $('#tempBadge').classList.toggle('hidden', !channelMeta.temporary);
-    $('#joinChannelName').textContent = `# ${channelMeta.name || channelId}`;
+    $('#joinChannelName').textContent = channelMeta.name || channelId;
+    // 加入前就知道房间里有没有人；未注册 ID 的虚拟预览没有 online 字段 → 不显示
+    if (typeof channelMeta.online === 'number') {
+        $('#joinPresenceText').textContent =
+            channelMeta.online > 0
+                ? t('channel.joinPresence', { n: channelMeta.online })
+                : t('channel.joinPresenceEmpty');
+        $('#joinPresence').classList.toggle('empty', channelMeta.online === 0);
+        $('#joinPresence').classList.remove('hidden');
+    }
     notify.setBaseTitle(`${channelMeta.name || channelId} · ${t('app.name')}`);
 
     const presetName = new URLSearchParams(location.search).get('name');
@@ -721,10 +730,17 @@ async function joinInner({ textOnly: asTextOnly }) {
     voice.seedLastOnAir(); // 基线必须与该载荷一致，否则第一次静音切换不会广播
 }
 
-function localLevelCb({ level }) {
+function localLevelCb({ level, speaking }) {
     const pct = `${Math.min(100, Math.round(level * 220))}%`;
     $('#micLevelBar').style.width = pct;
     $('#settingsMicBar').style.width = pct;
+    // 自己的座位环与远端同一套 --lvl / speaking；关麦（含 PTT 未按住）时
+    // 不亮 —— micBtn.muted 是 voice.js 维护的「未在发声」总状态
+    const node = selfUuid ? $(`#memberList .member[data-id="${selfUuid}"]`) : null;
+    if (!node) return;
+    const on = speaking && !$('#micBtn').classList.contains('muted');
+    node.classList.toggle('speaking', on);
+    node.style.setProperty('--lvl', on ? Math.min(1, level * 2.2).toFixed(3) : '0');
 }
 
 // ---------------------------------------------------------------------------

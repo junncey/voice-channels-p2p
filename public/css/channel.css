@@ -1,5 +1,6 @@
 /* ============================================================
-   频道页 — 左侧语音成员 / 右侧文字聊天
+   频道页 — 满铺应用壳：头部 / 左栏语音成员 / 右栏文字聊天
+   规则见 specs/ui-design-system.md；状态类名由 JS 写入，这里只读。
    ============================================================ */
 
 body {
@@ -9,104 +10,90 @@ body {
     overflow: hidden;
 }
 
+/* 轻提示落在头部之下（更新条出现时再让位） */
+.toasts {
+    top: calc(var(--header-h) + 12px + var(--update-bar-h, 0px));
+}
+
 /* ---------- 头部 ---------- */
 
 .channel-header {
-    height: var(--header-h);
-    flex: 0 0 auto;
+    flex: none;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    padding: 0 18px;
-    border-bottom: 1px solid var(--border-soft);
-    background: rgba(19, 26, 35, 0.85);
-    backdrop-filter: blur(8px);
+    height: var(--header-h);
+    padding: 0 12px 0 8px;
+    border-bottom: 1px solid var(--line-soft);
+    background: var(--bg-1);
 }
 
+/* 左侧可收缩：频道名过长时省略，绝不挤到右侧操作上 */
 .channel-id {
     display: flex;
+    flex: 1 1 auto;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     min-width: 0;
 }
 
-.icon-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 34px;
-    height: 34px;
-    border-radius: var(--radius-s);
-    color: var(--text-2);
-    transition:
-        background var(--speed) var(--ease),
-        color var(--speed) var(--ease);
-}
-
-.icon-btn:hover {
-    background: var(--bg-2);
-    color: var(--text-1);
-}
-
 .channel-titles {
+    flex: 1 1 auto;
     min-width: 0;
 }
 
 .channel-titles h1 {
-    font-size: 16px;
-    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    overflow: hidden;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 20px;
     white-space: nowrap;
+}
+
+.channel-titles h1 > span:first-child {
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
 }
 
+.channel-titles h1 .badge {
+    flex: none;
+}
+
 .channel-titles p {
-    font-size: 12px;
+    max-width: 420px;
+    overflow: hidden;
+    font-size: var(--fs-xs);
+    line-height: 16px;
     color: var(--text-3);
     white-space: nowrap;
-    overflow: hidden;
     text-overflow: ellipsis;
 }
 
 .channel-actions {
     display: flex;
+    flex-shrink: 0;
     align-items: center;
     gap: 8px;
-    flex-shrink: 0;
 }
 
 .online-pill {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    padding: 4px 10px;
+    gap: 7px;
+    height: 30px;
+    padding: 0 11px 0 10px;
     border-radius: 999px;
     background: var(--accent-dim);
-    color: var(--accent);
-    font-size: 12.5px;
-    font-weight: 700;
+    color: var(--accent-text);
+    font-size: var(--fs-s);
+    font-weight: 500;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
-}
-
-.online-dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: var(--accent);
-    box-shadow: 0 0 8px var(--accent-glow);
-    animation: pulse 2.4s ease-in-out infinite;
-}
-
-@keyframes pulse {
-    0%,
-    100% {
-        opacity: 1;
-    }
-    50% {
-        opacity: 0.45;
-    }
 }
 
 /* ---------- 布局 ---------- */
@@ -115,146 +102,227 @@ body {
     flex: 1;
     min-height: 0;
     display: flex;
-    gap: 14px;
-    padding: 14px;
 }
 
 .panel {
     display: flex;
     flex-direction: column;
     min-height: 0;
-    background: var(--bg-1);
-    border: 1px solid var(--border-soft);
-    border-radius: var(--radius-l);
-    overflow: hidden;
 }
 
 .panel-head {
-    flex: 0 0 auto;
+    flex: none;
     display: flex;
     align-items: center;
     gap: 8px;
-    padding: 12px 16px;
-    border-bottom: 1px solid var(--border-soft);
+    height: 44px;
+    padding: 0 10px 0 16px;
+    border-bottom: 1px solid var(--line-soft);
 }
 
 .panel-head h2 {
-    font-size: 13px;
-    font-weight: 700;
+    font-size: var(--fs-s);
+    font-weight: 500;
     color: var(--text-2);
-    letter-spacing: 0.04em;
 }
 
 .panel-head-count {
-    font-size: 12px;
+    font-size: var(--fs-xs);
     color: var(--text-3);
     font-variant-numeric: tabular-nums;
+}
+
+.panel-head .icon-btn {
+    width: 32px;
+    height: 32px;
+    margin-left: auto;
 }
 
 /* ---------- 语音面板（左） ---------- */
 
 .voice-panel {
-    flex: 0 0 300px;
+    flex: 0 0 320px;
+    border-right: 1px solid var(--line-soft);
+    background: var(--bg-1);
 }
 
 .member-list {
     flex: 1;
     min-height: 0;
     overflow-y: auto;
-    padding: 10px;
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 2px;
+    padding: 8px;
 }
 
+/* 房间里只有自己：列表恰有一个成员时提示去发邀请 */
+.alone-hint {
+    display: none;
+    flex: none;
+    margin: 0;
+    padding: 10px 14px 12px;
+    border-top: 1px solid var(--line-soft);
+    font-size: var(--fs-xs);
+    line-height: 1.6;
+    color: var(--text-3);
+}
+
+.member-list:has(> .member:only-child) + .alone-hint {
+    display: block;
+}
+
+/* 成员行：头像环 | 昵称 / 徽章行；托盘跨两列 */
 .member {
-    display: flex;
+    --lvl: 0;
+    position: relative;
+    display: grid;
+    grid-template-columns: 48px minmax(0, 1fr);
     align-items: center;
-    gap: 10px;
-    padding: 8px 10px;
-    border-radius: var(--radius-m);
-    border: 1px solid transparent;
-    flex-wrap: wrap;
+    column-gap: 12px;
+    padding: 8px 10px 10px;
+    border-radius: var(--r-ctl);
     transition: background var(--speed) var(--ease);
 }
 
-.member:hover {
+.member:hover,
+.member.open {
     background: var(--bg-2);
+}
+
+/* 说话电平条：贴行底边、不占布局，随 --lvl 伸缩 */
+.member::after {
+    content: '';
+    position: absolute;
+    left: 70px;
+    right: 14px;
+    bottom: 4px;
+    height: 2px;
+    border-radius: 1px;
+    background: linear-gradient(90deg, var(--accent-ring) calc(var(--lvl) * 100%), var(--bg-3) 0);
+    opacity: 0;
+    transition: opacity 0.25s var(--ease);
+}
+
+.member.speaking::after {
+    opacity: 1;
+}
+
+/* 头像环：conic 弧随 --lvl 从 12 点顺时针点亮（members.js 给头像套了 .member-seat） */
+.member-seat {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    transition: background 0.2s var(--ease);
+}
+
+.member-seat::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: conic-gradient(var(--accent-ring) calc(var(--lvl) * 1turn), transparent 0);
+    opacity: 0;
+    transition: opacity 0.15s var(--ease);
+}
+
+.member.speaking .member-seat {
+    background: var(--accent-dim);
+}
+
+.member.speaking .member-seat::before {
+    opacity: 1;
 }
 
 .member-avatar {
     position: relative;
-    width: 40px;
-    height: 40px;
-    flex: 0 0 auto;
-    border-radius: 50%;
+    z-index: 1;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-weight: 700;
-    font-size: 16px;
+    width: 40px;
+    height: 40px;
+    flex: none;
+    border-radius: 50%;
+    font-size: 15px;
+    font-weight: 600;
     color: #fff;
-    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
-    transition: box-shadow 0.12s var(--ease);
+    user-select: none;
 }
 
-.member.speaking .member-avatar {
-    box-shadow:
-        0 0 0 2px var(--bg-1),
-        0 0 0 4px var(--accent),
-        0 0 18px var(--accent-glow);
-}
-
-/* 自定义头像图片变体（聊天行 + 成员卡片） */
-.msg-avatar.img,
-.member-avatar.img {
+/* 自定义头像图片变体（聊天行 + 成员行） */
+.member-avatar.img,
+.msg-avatar.img {
     display: block;
     object-fit: cover;
 }
 
-.msg-avatar.img {
-    border-radius: 9px;
-}
-
 .member-info {
-    flex: 1;
+    position: relative;
     min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 1px;
+    padding-right: 28px;
 }
 
 .member-name {
-    font-size: 13.5px;
+    overflow: hidden;
+    font-size: var(--fs-m);
     font-weight: 600;
     white-space: nowrap;
-    overflow: hidden;
     text-overflow: ellipsis;
 }
 
 .member-name .you {
+    font-weight: 400;
     color: var(--text-3);
-    font-weight: 500;
 }
 
 .member-sub {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 6px;
+    gap: 4px;
+    min-height: 20px;
+    margin-top: 3px;
 }
 
 .member-sub .badge {
-    padding: 1px 6px;
-    font-size: 10.5px;
+    height: 18px;
+    padding: 0 7px;
+    font-size: 11.5px;
 }
 
+/* 麦克风图标钉在行右侧 */
 .member-mic {
-    color: var(--text-3);
+    position: absolute;
+    top: 50%;
+    right: 0;
     display: inline-flex;
+    transform: translateY(-50%);
+    color: var(--text-3);
 }
 
 .member-mic.off {
-    color: var(--danger);
+    color: var(--danger-text);
+}
+
+.member-deafen,
+.member-share {
+    display: none;
+    color: var(--text-3);
+    line-height: 0;
+}
+
+.member-deafen.on {
+    display: inline-flex;
+}
+
+/* 正在分享声音 = 活着的状态 */
+.member-share.on {
+    display: inline-flex;
+    color: var(--accent-text);
 }
 
 /* 媒体链路已断（connectionState 为 disconnected/failed） */
@@ -262,169 +330,120 @@ body {
     opacity: 0.45;
 }
 
-.member.bad .member-name {
-    color: var(--danger);
+.member.lost .member-avatar {
+    opacity: 0.45;
 }
 
-/* 恢复徽章：默认隐藏，链路损坏且自愈启动时才出现 */
-.member-sub .badge.recover-badge {
+.member.bad .member-name,
+.member.lost .member-name {
+    color: var(--danger-text);
+}
+
+/* 以下徽章默认隐藏，行带上对应状态类才出现 */
+.member-sub .recover-badge,
+.member-sub .connect-badge,
+.member-sub .path-badge,
+.member-sub .unstable-badge {
     display: none;
-    background: var(--danger-dim);
-    color: var(--danger);
 }
 
-.member.lost .recover-badge {
-    display: inline-flex;
-}
-
-/* 连接中徽章：链路在 new/connecting 卡住超过宽限窗口
-   （多半是服务器心跳尚未回收的幽灵成员） */
-.member-sub .badge.connect-badge {
-    display: none;
-    background: var(--warn-dim);
-    color: var(--warn);
-}
-
-.member.connecting .connect-badge {
-    display: inline-flex;
-}
-
-/* 连接路径徽章：P2P 直连 vs TURN 中转 — 在 getStats 轮询
-   解析出所选候选对之前隐藏（加入后数秒） */
-.member-sub .badge.path-badge {
-    display: none;
-    background: var(--accent-dim);
-    color: var(--accent);
-}
-
-.member-sub .badge.path-badge.on {
-    display: inline-flex;
-}
-
-.member-sub .badge.path-badge.relay {
-    background: var(--warn-dim);
-    color: var(--warn);
-}
-
-/* P2P/中转标签后的内联 RTT；tabular-nums 让徽章宽度
-   在 5 秒轮询刷新间保持稳定 */
-.member-sub .badge.path-badge .rtt {
-    opacity: 0.72;
-    font-variant-numeric: tabular-nums;
-}
-
-/* RTT 之后的当前入向丢包 — 无需悬停即可见 */
-.member-sub .badge.path-badge .loss {
-    color: var(--warn);
-    font-variant-numeric: tabular-nums;
-}
-
-/* 不稳定徽章：链路尚存活但持续高丢包 */
-.member-sub .badge.unstable-badge {
-    display: none;
-    background: var(--warn-dim);
-    color: var(--warn);
-}
-
+.member.lost .recover-badge,
+.member.connecting .connect-badge,
 .member.unstable .unstable-badge {
     display: inline-flex;
 }
 
-/* 媒体中断横幅 — 自动恢复进行中/已失败时显示 */
-.outage-banner {
-    position: fixed;
-    top: 14px;
-    left: 50%;
-    transform: translateX(-50%);
-    z-index: 90;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    max-width: min(92vw, 460px);
-    padding: 8px 10px 8px 14px;
-    border-radius: 999px;
-    background: var(--bg-2);
-    border: 1px solid var(--danger-dim);
-    box-shadow: var(--shadow-1);
+/* 连接中断：危险；连接中 / 网络不稳：中性描边 */
+.member-sub .recover-badge {
+    color: var(--danger-text);
+    background: var(--danger-dim);
 }
 
-.outage-banner[data-mode='failed'] {
-    border-color: var(--danger);
+.member-sub .connect-badge,
+.member-sub .unstable-badge {
+    background: transparent;
+    border: 1px solid var(--line);
 }
 
-/* 中断胶囊悬浮在头部之上；若同一时间发布了新版本，
-   更新提示条（在文档流中、位于头部上方）会把它往下推 */
-body.has-update-bar .outage-banner {
-    top: calc(14px + var(--update-bar-h, 0px));
+/* 连接路径：P2P 直连点亮；经 TURN 中转为中性描边（getStats 解析出候选对之前隐藏） */
+.member-sub .path-badge {
+    background: transparent;
+    border: 1px solid var(--line);
 }
 
-.outage-icon {
-    color: var(--danger);
+.member-sub .path-badge.on {
     display: inline-flex;
-    flex: 0 0 auto;
+    color: var(--accent-text);
+    background: var(--accent-dim);
+    border-color: transparent;
 }
 
-.outage-text {
-    display: flex;
-    flex-direction: column;
-    font-size: 12px;
-    line-height: 1.35;
-    min-width: 0;
-}
-
-.outage-text strong {
-    font-size: 12.5px;
-}
-
-.outage-text span {
+.member-sub .path-badge.on.relay {
     color: var(--text-2);
+    background: transparent;
+    border-color: var(--line);
 }
 
-/* 成员卡片上的主持人操作 */
+/* P2P/中转标签后的内联 RTT；tabular-nums 让徽章宽度在轮询刷新间保持稳定 */
+.member-sub .path-badge .rtt {
+    opacity: 0.72;
+    font-variant-numeric: tabular-nums;
+}
+
+/* RTT 之后的当前入向丢包 —— 无需悬停即可见 */
+.member-sub .path-badge .loss {
+    color: var(--danger-text);
+    font-variant-numeric: tabular-nums;
+}
+
+/* 成员行上的主持人操作（悬停 / 触屏点按展开） */
 .member-actions {
+    grid-column: 1 / -1;
     display: none;
-    gap: 4px;
+    gap: 6px;
+    margin-top: 8px;
 }
 
-.member:hover .member-actions {
-    display: inline-flex;
+.member:hover .member-actions,
+.member.open .member-actions {
+    display: flex;
 }
 
 .member-actions .btn {
-    padding: 4px 8px;
-    font-size: 11.5px;
+    flex: 1;
 }
 
-/* 单人音量（悬停成员卡片显示） */
+/* 单人音量（悬停 / 点按展开；调过之后常驻） */
 .member-volume {
+    grid-column: 1 / -1;
     display: none;
-    flex: 1 0 100%;
     align-items: center;
     gap: 8px;
-    padding-top: 6px;
+    margin-top: 8px;
+    font-size: var(--fs-xs);
+    color: var(--text-2);
 }
 
 .member:hover .member-volume,
+.member.open .member-volume,
 .member-volume.adjusted {
     display: flex;
 }
 
 .member-volume-icon {
-    flex: 0 0 auto;
-    color: var(--text-3);
+    flex: none;
     display: inline-flex;
+    color: var(--text-3);
 }
 
 .member-volume input[type='range'] {
     flex: 1;
     min-width: 0;
     height: 4px;
-    accent-color: var(--accent);
-    cursor: pointer;
 }
 
 .member-volume-val {
-    flex: 0 0 auto;
+    flex: none;
     min-width: 40px;
     text-align: right;
     font-size: 11.5px;
@@ -435,52 +454,82 @@ body.has-update-bar .outage-banner {
 /* ---------- 语音控制 ---------- */
 
 .voice-controls {
-    flex: 0 0 auto;
+    flex: none;
     display: flex;
     flex-direction: column;
     gap: 10px;
     padding: 12px;
-    border-top: 1px solid var(--border-soft);
-    background: var(--bg-1);
+    border-top: 1px solid var(--line-soft);
 }
 
-.mic-level {
+/* 分段电平表：填充是普通宽度条，遮罩切成 LED 小段 */
+.mic-level,
+.level-meter {
     height: 4px;
     border-radius: 2px;
     background: var(--bg-3);
     overflow: hidden;
+    -webkit-mask: repeating-linear-gradient(90deg, #000 0 5px, transparent 5px 8px);
+    mask: repeating-linear-gradient(90deg, #000 0 5px, transparent 5px 8px);
 }
 
-#micLevelBar {
+#micLevelBar,
+#settingsMicBar {
+    width: 0;
     height: 100%;
-    width: 0%;
     border-radius: 2px;
-    background: linear-gradient(90deg, var(--accent), var(--accent-strong));
+    background: var(--accent-ring);
     transition: width 0.1s linear;
 }
 
 .voice-btn {
     width: 100%;
+    height: 42px;
+    font-weight: 600;
 }
 
-.voice-controls-row {
-    display: flex;
-    gap: 10px;
-}
-
-.voice-icon-btn {
-    flex: 0 0 46px;
-    padding: 0;
-}
-
+/* 关麦：中性底；图标里的斜线由 .slash 变红 */
 #micBtn.muted {
     background: var(--bg-3);
-    color: var(--text-2);
+    color: var(--text-1);
 }
 
 #micBtn.muted:hover {
     background: var(--accent);
-    color: #08281b;
+    color: var(--on-accent);
+}
+
+.voice-controls-row {
+    display: flex;
+    gap: 8px;
+}
+
+.btn.voice-icon-btn {
+    flex: 0 0 42px;
+    width: 42px;
+    height: 42px;
+    padding: 0;
+    border-color: transparent;
+    color: var(--text-2);
+}
+
+.btn.voice-icon-btn:hover {
+    background: var(--bg-3);
+    border-color: transparent;
+    color: var(--text-1);
+}
+
+/* 自我静音 / 正在分享：按钮点亮 */
+.btn#deafenBtn.on,
+.btn#shareSoundBtn.on {
+    background: var(--accent-dim);
+    border-color: transparent;
+    color: var(--accent-text);
+}
+
+.voice-controls-row .btn.voice-btn {
+    flex: 1;
+    width: auto;
 }
 
 /* ---------- 聊天面板（右） ---------- */
@@ -494,58 +543,55 @@ body.has-update-bar .outage-banner {
     flex: 1;
     min-height: 0;
     overflow-y: auto;
-    padding: 14px 16px;
+    padding: 16px 20px;
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 14px;
 }
 
 .chat-empty {
     margin: auto;
     color: var(--text-3);
-    font-size: 13px;
+    font-size: var(--fs-s);
 }
 
-/* 消息组之间居中的时间分隔 */
+/* 消息组之间的时间分隔 */
 .chat-time {
     align-self: center;
-    font-size: 11.5px;
+    padding: 0 4px;
+    font-size: var(--fs-xs);
     color: var(--text-3);
     font-variant-numeric: tabular-nums;
-    padding: 0 4px;
     user-select: none;
 }
 
 .msg {
+    position: relative;
     display: flex;
     gap: 10px;
-    max-width: 88%;
-    position: relative;
+    max-width: 78%;
 }
 
-/* 回复/回应/编辑/撤回的操作入口在 .msg-actions 组里
-   （悬停出现，悬浮于气泡上方）— 见下方消息生命周期区块 */
+/* 回复/回应/编辑/撤回的操作入口在 .msg-actions 组里（悬停出现，悬浮于气泡上方） */
 
-/* 回复气泡顶部的引用行 — 点击跳转至原消息 */
+/* 回复气泡顶部的引用行 —— 点击跳转至原消息 */
 .msg-quote {
-    border-left: 3px solid var(--accent);
-    background: rgba(127, 127, 127, 0.12);
-    border-radius: 4px;
-    padding: 3px 8px;
-    margin-bottom: 6px;
-    font-size: 12px;
-    max-width: 320px;
-    overflow: hidden;
-    cursor: pointer;
     display: flex;
-    gap: 6px;
     align-items: baseline;
+    gap: 6px;
+    max-width: 280px;
+    margin-bottom: 6px;
+    padding: 2px 0 2px 8px;
+    border-left: 2px solid var(--accent-ring);
+    overflow: hidden;
+    font-size: 12.5px;
+    cursor: pointer;
 }
 
 .msg-quote-name {
-    font-weight: 700;
-    color: var(--accent);
-    flex: 0 0 auto;
+    flex: none;
+    font-weight: 600;
+    color: var(--accent-text);
 }
 
 .msg-quote-text {
@@ -572,28 +618,11 @@ body.has-update-bar .outage-banner {
 
 /* 消息文本内的 @提及高亮 */
 .mention {
-    color: var(--accent);
+    padding: 0 3px;
+    border-radius: 4px;
+    color: var(--accent-text);
+    background: var(--mention-bg);
     font-weight: 600;
-}
-
-.mention.self {
-    background: var(--accent-dim);
-    border-radius: 4px;
-    padding: 0 3px;
-}
-
-/* 自己的文字气泡为强调色填充 — 强调色文字的提及会没入背景，
-   因此改用深色蒙版小片；图片气泡在自己一侧保持深色底，
-   提及维持默认强调色 */
-.msg.self .msg-bubble:not(.img) .mention {
-    color: inherit;
-    background: rgba(0, 0, 0, 0.16);
-    border-radius: 4px;
-    padding: 0 3px;
-}
-
-.msg.self .msg-bubble:not(.img) .mention.self {
-    background: rgba(0, 0, 0, 0.28);
 }
 
 .msg.self {
@@ -601,17 +630,24 @@ body.has-update-bar .outage-banner {
     flex-direction: row-reverse;
 }
 
-/* QQ 风格圆角方形头像 */
+/* 自己的气泡是中性凸起色（不填强调色）；里面的提及用亮色 + 浅蒙版 */
+.msg.self .mention {
+    color: var(--accent);
+    background: var(--mention-self-bg);
+}
+
+/* 圆形头像（与说话环同一母题）；他人消息的头像与气泡对齐、昵称在上一行 */
 .msg-avatar {
-    width: 36px;
-    height: 36px;
-    flex: 0 0 auto;
-    border-radius: 9px;
+    width: 32px;
+    height: 32px;
+    flex: none;
+    margin-top: 19px;
+    border-radius: 50%;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 14px;
-    font-weight: 700;
+    font-size: var(--fs-s);
+    font-weight: 600;
     color: #fff;
     user-select: none;
 }
@@ -628,71 +664,44 @@ body.has-update-bar .outage-banner {
     align-items: flex-end;
 }
 
-/* 气泡上方的昵称，仅他人消息显示（自己的名字不言自明） */
+.msg.self .msg-avatar {
+    margin-top: 0;
+}
+
+/* 气泡上方的昵称，仅他人消息显示 */
 .msg-name {
-    font-size: 12px;
-    color: var(--text-3);
-    padding: 0 3px;
     max-width: 180px;
+    padding: 0 5px;
     overflow: hidden;
-    text-overflow: ellipsis;
+    font-size: 12.5px;
+    color: var(--text-3);
     white-space: nowrap;
+    text-overflow: ellipsis;
 }
 
-/* 带指向头像小尾巴的气泡 */
 .msg-bubble {
-    position: relative;
-    padding: 8px 12px;
-    border-radius: 4px 12px 12px 12px;
+    padding: 9px 13px;
+    border-radius: var(--r-pop);
     background: var(--bg-2);
-}
-
-.msg-bubble::before {
-    content: '';
-    position: absolute;
-    top: 13px;
-    left: -4px;
-    width: 9px;
-    height: 9px;
-    border-radius: 2px;
-    background: var(--bg-2);
-    transform: rotate(45deg);
 }
 
 .msg.self .msg-bubble {
-    border-radius: 12px 4px 12px 12px;
-    background: var(--accent);
-}
-
-.msg.self .msg-bubble::before {
-    left: auto;
-    right: -4px;
-    background: var(--accent);
+    background: var(--bubble-self);
+    color: var(--bubble-self-text);
 }
 
 .msg-text {
-    font-size: 13.5px;
-    line-height: 1.5;
+    font-size: var(--fs-m);
+    line-height: 1.55;
     word-break: break-word;
     white-space: pre-wrap;
 }
 
-.msg.self .msg-text {
-    color: #08281b;
-}
-
-/* 纯 emoji 消息（chat.js 打 .emoji-only 标记）— 去掉气泡外观、字号放大；
-   普通气泡里的单个 emoji 看起来像误发的回应小片。
-   选择器优先级比 .msg.self .msg-bubble 及其 ::before 高一级，
-   且声明在其后，两种主题下强调色填充与尾巴都被压制。 */
+/* 纯 emoji 消息（chat.js 打 .emoji-only 标记）：去掉气泡、字号放大。
+   选择器优先级高于 .msg.self .msg-bubble，且声明在其后。 */
 .msg .msg-bubble.emoji-only {
+    padding: 0 3px;
     background: transparent;
-    box-shadow: none;
-    padding: 0 2px;
-}
-
-.msg .msg-bubble.emoji-only::before {
-    content: none;
 }
 
 .msg .msg-bubble.emoji-only .msg-text {
@@ -706,78 +715,115 @@ body.has-update-bar .outage-banner {
 }
 
 .msg-system-text {
-    font-size: 12px;
+    font-size: 12.5px;
     color: var(--text-3);
     text-align: center;
     user-select: none;
 }
 
-/* 输入区 = 一个圆角盒，待发送图片与输入行都收纳在内
-   （QQ 风格），而非裸输入行上方的托盘条 */
+/* 输入区 = 一个圆角盒（待发送图片、回复条与输入行都收纳在内） */
 .chat-composer {
-    flex: 0 0 auto;
-    margin: 0 12px 12px;
-    padding: 6px 8px;
+    position: relative;
+    flex: none;
     display: flex;
     flex-direction: column;
     gap: 4px;
-    background: var(--bg-2);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-m);
-    transition: border-color var(--speed) var(--ease);
+    margin: 0 16px 16px;
 }
 
-.chat-composer:focus-within {
-    border-color: var(--accent);
+.composer-wrap {
+    position: relative;
 }
 
 .chat-form {
     display: flex;
-    /* 文本域长高时按钮钉在底部（QQ 风格） */
+    /* 文本域长高时按钮钉在底部 */
     align-items: flex-end;
-    gap: 8px;
+    gap: 4px;
+    padding: 6px 6px 6px 14px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-pop);
+    background: var(--bg-2);
+    transition: border-color var(--speed) var(--ease);
 }
 
-/* 输入框在输入盒内是裸的 — 盒子本身就是输入框 */
-.chat-composer .input {
-    background: transparent;
+.chat-form:focus-within {
+    border-color: var(--accent-text);
+}
+
+/* 输入框在输入盒内是裸的 —— 盒子本身就是输入框 */
+.chat-input {
+    flex: 1;
+    min-width: 0;
+    min-height: 36px;
+    max-height: 120px;
+    padding: 8px 0;
     border: none;
-    padding: 7px 6px;
-}
-
-/* 多行输入区：经 JS 自动长高至约 6 行，之后滚动 */
-.chat-composer .chat-input {
+    background: transparent;
+    outline: none;
     resize: none;
     overflow-y: auto;
-    min-height: 32px;
-    max-height: 120px;
     line-height: 1.45;
 }
 
-.chat-composer .input:focus {
+.chat-input::placeholder {
+    color: var(--text-3);
+}
+
+.icon-btn.chat-image-btn {
+    flex: none;
+    align-self: flex-end;
+    width: 36px;
+    height: 36px;
+}
+
+.icon-btn.chat-image-btn:hover {
+    background: transparent;
+    color: var(--text-1);
+}
+
+/* 发送：独立的「发送方式」图标钮 + 主按钮（不再做拆分按钮） */
+.send-btn-wrap {
+    position: relative;
+    display: flex;
+    flex: none;
+    gap: 4px;
+}
+
+.btn.send-caret-btn {
+    width: 36px;
+    height: 36px;
+    padding: 0;
     border-color: transparent;
+    color: var(--text-2);
 }
 
-.chat-image-btn {
-    flex: 0 0 auto;
-    align-self: center;
+.btn.send-caret-btn:hover {
+    background: var(--bg-3);
+    border-color: transparent;
+    color: var(--text-1);
 }
 
-.chat-image-btn:hover {
-    color: var(--accent);
+.send-caret-btn svg {
+    transition: transform var(--speed) var(--ease);
+    transform: rotate(180deg);
+}
+
+.send-caret-btn.open svg {
+    transform: none;
+}
+
+.send-btn {
+    min-width: 68px;
 }
 
 /* ---------- 图片消息 + 灯箱 ---------- */
 
-/* 图文合并气泡（QQ 风格）：图片堆叠在气泡内、文字在下；
-   内边距收窄，两侧都不用强调色填充 */
+/* 图文合并气泡：图片堆叠在气泡内、文字在下 */
 .msg-bubble.img {
-    padding: 6px;
-}
-
-.msg.self .msg-bubble.img,
-.msg.self .msg-bubble.img::before {
+    padding: 5px 5px 8px;
     background: var(--bg-2);
+    color: var(--text-1);
 }
 
 .msg-images {
@@ -797,7 +843,7 @@ body.has-update-bar .outage-banner {
     width: auto;
 }
 
-/* 两图：宽行上下堆叠（同 QQ） */
+/* 两图：宽行上下堆叠 */
 .msg-images.c2 {
     width: 216px;
     grid-template-columns: 1fr;
@@ -832,7 +878,7 @@ body.has-update-bar .outage-banner {
 
 .msg-image {
     display: block;
-    border-radius: 8px;
+    border-radius: 12px;
     cursor: zoom-in;
     object-fit: cover;
     background: var(--bg-0);
@@ -843,15 +889,10 @@ body.has-update-bar .outage-banner {
     padding: 0 4px 2px;
 }
 
-/* 图片气泡在自己一侧同样保持深色底 */
-.msg.self .msg-bubble.img .msg-text {
-    color: var(--text-1);
-}
-
 .msg-img-progress {
+    padding: 4px 4px 1px;
     font-size: 11.5px;
     color: var(--text-3);
-    padding: 4px 4px 1px;
     font-variant-numeric: tabular-nums;
     user-select: none;
 }
@@ -863,7 +904,7 @@ body.has-update-bar .outage-banner {
     display: flex;
     align-items: center;
     justify-content: center;
-    background: rgba(6, 9, 14, 0.9);
+    background: var(--overlay);
     cursor: zoom-out;
     animation: fade-in 0.14s var(--ease);
 }
@@ -871,8 +912,8 @@ body.has-update-bar .outage-banner {
 .lightbox img {
     max-width: 92vw;
     max-height: 86vh;
-    border-radius: 10px;
-    box-shadow: var(--shadow-1);
+    border-radius: 12px;
+    box-shadow: var(--shadow-pop);
 }
 
 .lightbox-bar {
@@ -880,4 +921,68 @@ body.has-update-bar .outage-banner {
     top: 16px;
     right: 16px;
     cursor: default;
+}
+
+/* ---------- 响应式 ---------- */
+
+@media (max-width: 860px) {
+    .channel-header {
+        padding-right: 8px;
+    }
+
+    .channel-titles p {
+        display: none;
+    }
+
+    /* 带图标的头部按钮收成纯图标（文字型的「导出聊天」保留） */
+    .channel-actions .btn .lbl,
+    .channel-actions .badge.host,
+    #lockBtn span:last-child {
+        display: none;
+    }
+
+    .channel-actions .btn {
+        gap: 0;
+    }
+
+    #lockBtn {
+        width: 34px;
+        padding: 0;
+    }
+
+    .channel-layout {
+        flex-direction: column;
+    }
+
+    .voice-panel {
+        flex: 0 0 auto;
+        max-height: 42vh;
+        border-right: none;
+        border-bottom: 1px solid var(--line-soft);
+    }
+
+    .member-list {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        align-content: start;
+    }
+
+    .msg {
+        max-width: 96%;
+    }
+
+    .chat-composer {
+        margin: 0 10px 10px;
+    }
+
+    .chat-messages {
+        padding: 12px 14px;
+    }
+}
+
+/* 手机：成员单列（两列时「昵称（你）」放不下），名称才有余量 */
+@media (max-width: 480px) {
+    .member-list {
+        grid-template-columns: 1fr;
+    }
 }

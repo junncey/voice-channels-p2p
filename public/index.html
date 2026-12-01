@@ -7,8 +7,8 @@
         <link rel="icon" href="/images/favicon.svg" type="image/svg+xml" />
         <link rel="manifest" href="/manifest.webmanifest" />
         <link rel="apple-touch-icon" href="/images/icon-192.png" />
-        <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0d1117" />
-        <meta name="theme-color" media="(prefers-color-scheme: light)" content="#e8ecf2" />
+        <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#131210" />
+        <meta name="theme-color" media="(prefers-color-scheme: light)" content="#eeedea" />
         <script src="/js/core/theme-boot.js"></script>
         <link rel="stylesheet" href="/css/tokens.css" />
         <link rel="stylesheet" href="/css/base.css" />
@@ -21,17 +21,18 @@
                     <span class="brand-mark">
                         <svg
                             viewBox="0 0 24 24"
-                            width="20"
-                            height="20"
+                            width="18"
+                            height="18"
                             fill="none"
                             stroke="currentColor"
-                            stroke-width="2"
+                            stroke-width="1.75"
                             stroke-linecap="round"
                             stroke-linejoin="round"
+                            aria-hidden="true"
                         >
-                            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
-                            <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
-                            <line x1="12" y1="19" x2="12" y2="22" />
+                            <path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3Z" />
+                            <path d="M19 11v1a7 7 0 0 1-14 0v-1" />
+                            <path d="M12 19v2" />
                         </svg>
                     </span>
                     <span data-i18n="app.brand">语音频道</span>
@@ -45,21 +46,24 @@
                         <span class="theme-icon" aria-hidden="true"></span>
                         <span class="theme-label"></span>
                     </button>
-                    <button id="clearDataBtn" class="topbar-link topbar-clear" data-i18n="index.clearData">
-                        清除用户信息
-                    </button>
+                    <button id="clearDataBtn" class="quiet-link" data-i18n="index.clearData">清除用户信息</button>
                 </nav>
             </header>
 
             <main class="hero">
-                <h1 data-i18n="app.tagline">点开链接，加入语音与文字聊天</h1>
-                <p data-i18n="app.heroSub">无需安装 · 无需注册 · 端到端直连</p>
-                <button id="createTempBtn" class="btn primary hero-action" data-i18n="index.createTemp">
-                    创建临时房间
-                </button>
+                <h1 data-i18n="app.tagline">点开链接，就能开聊。</h1>
+                <p class="hero-sub" data-i18n="app.heroSub">
+                    不用安装，也不用注册。把链接发给朋友，对方点开就能进来语音、打字。
+                </p>
+                <!-- 真实的在线概况：由 index.js 按 /api/channels 的 online 汇总 -->
+                <p id="liveSummary" class="live-line hidden">
+                    <span class="lamp" aria-hidden="true"></span>
+                    <span id="liveSummaryText"></span>
+                </p>
+                <button id="createTempBtn" class="btn primary lg" data-i18n="index.createTemp">创建临时房间</button>
             </main>
 
-            <section class="channels-section">
+            <section class="channels">
                 <div class="channels-head">
                     <h2 data-i18n="index.title">频道</h2>
                     <input
@@ -73,32 +77,33 @@
                 </div>
                 <div id="recentRow" class="channel-row-group hidden">
                     <h3 data-i18n="index.recent">最近访问</h3>
-                    <div id="recentGrid" class="channel-grid"></div>
+                    <div id="recentGrid" class="channel-list"></div>
                 </div>
                 <div id="favRow" class="channel-row-group hidden">
                     <h3 data-i18n="index.favorites">收藏</h3>
-                    <div id="favGrid" class="channel-grid"></div>
+                    <div id="favGrid" class="channel-list"></div>
                 </div>
                 <h3 id="allHeading" class="channel-row-heading hidden" data-i18n="index.allChannels">全部频道</h3>
-                <div id="channelGrid" class="channel-grid"></div>
+                <div id="channelGrid" class="channel-list"></div>
                 <div id="emptyState" class="empty-state hidden">
-                    <div class="empty-icon">
+                    <div class="empty-mark">
                         <svg
                             viewBox="0 0 24 24"
-                            width="34"
-                            height="34"
+                            width="26"
+                            height="26"
                             fill="none"
                             stroke="currentColor"
-                            stroke-width="1.6"
+                            stroke-width="1.75"
                             stroke-linecap="round"
                             stroke-linejoin="round"
+                            aria-hidden="true"
                         >
-                            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
-                            <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
-                            <line x1="12" y1="19" x2="12" y2="22" />
+                            <path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3Z" />
+                            <path d="M19 11v1a7 7 0 0 1-14 0v-1" />
+                            <path d="M12 19v2" />
                         </svg>
                     </div>
-                    <p data-i18n="index.empty">暂无公开频道</p>
+                    <p data-i18n="index.empty">还没有公开频道</p>
                     <p class="empty-hint" data-i18n="index.emptyHint"></p>
                 </div>
             </section>
@@ -120,7 +125,7 @@
                             >包含音频设备选择、开关与对其他成员的音量调节</span
                         >
                     </button>
-                    <button id="clearCancelBtn" class="btn" data-i18n="admin.cancel">取消</button>
+                    <button id="clearCancelBtn" class="btn ghost" data-i18n="admin.cancel">取消</button>
                 </div>
             </div>
         </div>

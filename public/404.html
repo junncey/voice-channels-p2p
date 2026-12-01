@@ -5,40 +5,68 @@
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <title>404</title>
         <link rel="icon" href="/images/favicon.svg" type="image/svg+xml" />
+        <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#131210" />
+        <meta name="theme-color" media="(prefers-color-scheme: light)" content="#eeedea" />
         <script src="/js/core/theme-boot.js"></script>
         <link rel="stylesheet" href="/css/tokens.css" />
         <link rel="stylesheet" href="/css/base.css" />
         <style>
+            /* 404 是独立页：样式内联（CSP 的 style-src 允许），配色走令牌 */
             body {
                 display: flex;
                 align-items: center;
                 justify-content: center;
             }
             .nf {
+                max-width: 28em;
+                padding: 40px 24px;
                 text-align: center;
-                padding: 40px;
+            }
+            .nf-mark {
+                display: grid;
+                place-items: center;
+                width: 64px;
+                height: 64px;
+                margin: 0 auto 20px;
+                border: 1.5px dashed var(--line);
+                border-radius: 20px;
+                color: var(--text-3);
             }
             .nf h1 {
-                font-size: 64px;
-                font-weight: 800;
-                color: var(--text-3);
-                letter-spacing: 0.08em;
-            }
-            .nf h2 {
-                font-size: 20px;
-                margin: 8px 0 4px;
+                font-size: var(--fs-2xl);
+                font-weight: 700;
+                line-height: 1.2;
             }
             .nf p {
+                margin-top: 8px;
                 color: var(--text-2);
-                margin-bottom: 24px;
+            }
+            .nf .btn {
+                margin-top: 24px;
             }
         </style>
     </head>
     <body>
         <div class="nf">
-            <h1>404</h1>
-            <h2>频道不存在</h2>
-            <p>该链接无效，或频道已被删除</p>
+            <div class="nf-mark" aria-hidden="true">
+                <svg
+                    viewBox="0 0 24 24"
+                    width="28"
+                    height="28"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.75"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                >
+                    <path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3Z" />
+                    <path d="M19 11v1a7 7 0 0 1-.8 3.2M5 12v-1" />
+                    <path d="M12 19v2" />
+                    <path d="M4 4l16 16" />
+                </svg>
+            </div>
+            <h1>频道不存在</h1>
+            <p>链接可能写错了，或者频道已经被删除。</p>
             <a class="btn primary" href="/">返回首页</a>
         </div>
     </body>

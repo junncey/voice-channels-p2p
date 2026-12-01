@@ -1,8 +1,9 @@
 'use strict';
 
 /**
- * PWA 图标生成器（无图像依赖）：直接经 zlib 把应用图形——深色品牌圆角
- * 方块上、声波弧线环抱的绿色麦克胶囊——渲染成 PNG 文件。
+ * PWA 图标生成器（无图像依赖）：直接经 zlib 把应用图形——琥珀色品牌圆角
+ * 方块上、声波弧线环抱的墨色麦克胶囊——渲染成 PNG 文件（与页面里的
+ * 品牌标同形：灯色底 + 墨色图形，见 specs/ui-design-system.md）。
  * 重新生成：
  *   node scripts/gen-pwa-icons.js
  * 输出：public/images/icon-192.png、icon-512.png、icon-maskable-512.png。
@@ -13,8 +14,8 @@ const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
 
-const BG = [19, 26, 35, 255]; // #131a23
-const ACCENT = [61, 220, 151, 255]; // #3ddc97
+const BG = [245, 181, 68, 255]; // #f5b544 灯色
+const ACCENT = [26, 18, 0, 255]; // #1a1200 墨色
 
 /** 到胶囊（圆头线段）p1→p2、半径 r 的有符号距离。 */
 function distCapsule(px, py, x1, y1, x2, y2, r) {

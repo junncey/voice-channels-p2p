@@ -7,14 +7,14 @@
         <link rel="icon" href="/images/favicon.svg" type="image/svg+xml" />
         <link rel="manifest" href="/manifest.webmanifest" />
         <link rel="apple-touch-icon" href="/images/icon-192.png" />
-        <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0d1117" />
-        <meta name="theme-color" media="(prefers-color-scheme: light)" content="#e8ecf2" />
+        <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#131210" />
+        <meta name="theme-color" media="(prefers-color-scheme: light)" content="#eeedea" />
         <script src="/js/core/theme-boot.js"></script>
         <link rel="stylesheet" href="/css/tokens.css" />
         <link rel="stylesheet" href="/css/base.css" />
         <link rel="stylesheet" href="/css/channel.css" />
-        <link rel="stylesheet" href="/css/channel-widgets.css" />
         <link rel="stylesheet" href="/css/channel-messages.css" />
+        <link rel="stylesheet" href="/css/channel-widgets.css" />
     </head>
     <body>
         <header class="channel-header">
@@ -22,16 +22,16 @@
                 <button id="backBtn" class="icon-btn" data-i18n-title="notFound.home" aria-label="home">
                     <svg
                         viewBox="0 0 24 24"
-                        width="18"
-                        height="18"
+                        width="20"
+                        height="20"
                         fill="none"
                         stroke="currentColor"
-                        stroke-width="2"
+                        stroke-width="1.75"
                         stroke-linecap="round"
                         stroke-linejoin="round"
+                        aria-hidden="true"
                     >
-                        <path d="M19 12H5" />
-                        <path d="m12 19-7-7 7-7" />
+                        <path d="M15 5l-7 7 7 7" />
                     </svg>
                 </button>
                 <div class="channel-titles">
@@ -44,7 +44,7 @@
             </div>
             <div class="channel-actions">
                 <span class="online-pill">
-                    <span class="online-dot"></span>
+                    <span class="lamp on" aria-hidden="true"></span>
                     <span id="onlineCount">0</span>
                 </span>
                 <button id="copyLinkBtn" class="btn ghost sm">
@@ -54,14 +54,15 @@
                         height="14"
                         fill="none"
                         stroke="currentColor"
-                        stroke-width="2"
+                        stroke-width="1.75"
                         stroke-linecap="round"
                         stroke-linejoin="round"
+                        aria-hidden="true"
                     >
-                        <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
-                        <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+                        <path d="M10.5 13.5a4 4 0 0 0 6 .4l2.5-2.5a4 4 0 1 0-5.7-5.7l-1.3 1.3" />
+                        <path d="M13.5 10.5a4 4 0 0 0-6-.4l-2.5 2.5a4 4 0 1 0 5.7 5.7l1.3-1.3" />
                     </svg>
-                    <span data-i18n="channel.copyLink">复制邀请链接</span>
+                    <span class="lbl" data-i18n="channel.copyLink">复制邀请链接</span>
                 </button>
                 <span id="hostBadge" class="badge host hidden" data-i18n="channel.hostBadge">主持人</span>
                 <button
@@ -89,6 +90,8 @@
                     <span id="memberCount" class="panel-head-count">0</span>
                 </div>
                 <ul id="memberList" class="member-list"></ul>
+                <!-- 房间里只有自己时的邀请提示：CSS 在列表恰有一个成员时显示 -->
+                <p class="alone-hint" data-i18n="channel.aloneHint"></p>
                 <div class="voice-controls">
                     <div class="mic-level" aria-hidden="true"><div id="micLevelBar"></div></div>
                     <button id="micBtn" class="btn primary voice-btn">
@@ -98,7 +101,7 @@
                     <button id="pttHoldBtn" class="ptt-hold-btn hidden" data-i18n="channel.pttHold">按住说话</button>
                     <div class="voice-controls-row">
                         <div class="share-btn-wrap">
-                            <div id="shareSourceMenu" class="share-source-menu hidden">
+                            <div id="shareSourceMenu" class="share-source-menu pop hidden">
                                 <button type="button" class="share-source-option" data-surface="tab">
                                     <span class="share-source-title" data-i18n="channel.shareTab"
                                         >分享标签页的声音</span
@@ -126,17 +129,18 @@
                             >
                                 <svg
                                     viewBox="0 0 24 24"
-                                    width="17"
-                                    height="17"
+                                    width="18"
+                                    height="18"
                                     fill="none"
                                     stroke="currentColor"
-                                    stroke-width="2"
+                                    stroke-width="1.75"
                                     stroke-linecap="round"
                                     stroke-linejoin="round"
+                                    aria-hidden="true"
                                 >
-                                    <path d="M9 18V5l12-2v13" />
-                                    <circle cx="6" cy="18" r="3" />
-                                    <circle cx="18" cy="16" r="3" />
+                                    <path d="M9 18V6l11-2v12" />
+                                    <circle cx="6.5" cy="18" r="2.5" />
+                                    <circle cx="17.5" cy="16" r="2.5" />
                                 </svg>
                             </button>
                         </div>
@@ -149,18 +153,18 @@
                             <svg
                                 id="deafenIcon"
                                 viewBox="0 0 24 24"
-                                width="17"
-                                height="17"
+                                width="18"
+                                height="18"
                                 fill="none"
                                 stroke="currentColor"
-                                stroke-width="2"
+                                stroke-width="1.75"
                                 stroke-linecap="round"
                                 stroke-linejoin="round"
+                                aria-hidden="true"
                             >
-                                <path d="M3 14v-2a9 9 0 0 1 18 0v2" />
-                                <path d="M21 14a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-2a2 2 0 0 1 2-2h1" />
-                                <path d="M3 14a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-2a2 2 0 0 0-2-2H5" />
-                                <line x1="2" y1="2" x2="22" y2="22" />
+                                <path d="M4 14v-2a8 8 0 0 1 16 0v2" />
+                                <rect x="3" y="13" width="4.5" height="6.5" rx="1.6" />
+                                <rect x="16.5" y="13" width="4.5" height="6.5" rx="1.6" />
                             </svg>
                         </button>
                         <button
@@ -171,13 +175,14 @@
                         >
                             <svg
                                 viewBox="0 0 24 24"
-                                width="17"
-                                height="17"
+                                width="18"
+                                height="18"
                                 fill="none"
                                 stroke="currentColor"
-                                stroke-width="2"
+                                stroke-width="1.75"
                                 stroke-linecap="round"
                                 stroke-linejoin="round"
+                                aria-hidden="true"
                             >
                                 <circle cx="12" cy="12" r="3" />
                                 <path
@@ -212,16 +217,17 @@
                         >
                             <svg
                                 viewBox="0 0 24 24"
-                                width="15"
-                                height="15"
+                                width="16"
+                                height="16"
                                 fill="none"
                                 stroke="currentColor"
-                                stroke-width="2"
+                                stroke-width="1.75"
                                 stroke-linecap="round"
                                 stroke-linejoin="round"
+                                aria-hidden="true"
                             >
-                                <circle cx="11" cy="11" r="7" />
-                                <path d="m20 20-3.5-3.5" />
+                                <circle cx="11" cy="11" r="6.5" />
+                                <path d="m20 20-4.2-4.2" />
                             </svg>
                         </button>
                     </div>
@@ -251,7 +257,7 @@
                         <form id="chatForm" class="chat-form" autocomplete="off">
                             <textarea
                                 id="chatInput"
-                                class="input chat-input"
+                                class="chat-input"
                                 data-i18n-ph="channel.chatPlaceholder"
                                 maxlength="500"
                                 rows="1"
@@ -265,18 +271,18 @@
                             >
                                 <svg
                                     viewBox="0 0 24 24"
-                                    width="18"
-                                    height="18"
+                                    width="19"
+                                    height="19"
                                     fill="none"
                                     stroke="currentColor"
-                                    stroke-width="2"
+                                    stroke-width="1.75"
                                     stroke-linecap="round"
                                     stroke-linejoin="round"
+                                    aria-hidden="true"
                                 >
-                                    <circle cx="12" cy="12" r="9" />
-                                    <path d="M8 14s1.5 2 4 2 4-2 4-2" />
-                                    <line x1="9" y1="9" x2="9.01" y2="9" />
-                                    <line x1="15" y1="9" x2="15.01" y2="9" />
+                                    <circle cx="12" cy="12" r="8.5" />
+                                    <path d="M8.5 14s1.2 1.8 3.5 1.8 3.5-1.8 3.5-1.8" />
+                                    <path d="M9.3 9.6h.01M14.7 9.6h.01" />
                                 </svg>
                             </button>
                             <button
@@ -288,21 +294,22 @@
                             >
                                 <svg
                                     viewBox="0 0 24 24"
-                                    width="18"
-                                    height="18"
+                                    width="19"
+                                    height="19"
                                     fill="none"
                                     stroke="currentColor"
-                                    stroke-width="2"
+                                    stroke-width="1.75"
                                     stroke-linecap="round"
                                     stroke-linejoin="round"
+                                    aria-hidden="true"
                                 >
-                                    <rect x="3" y="3" width="18" height="18" rx="2" />
-                                    <circle cx="9" cy="9" r="2" />
-                                    <path d="m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21" />
+                                    <rect x="3.5" y="4.5" width="17" height="15" rx="2.5" />
+                                    <circle cx="9" cy="10" r="1.6" />
+                                    <path d="m20 15-4.5-4.5-7 7" />
                                 </svg>
                             </button>
                             <div class="send-btn-wrap">
-                                <div id="sendKeyMenu" class="send-key-menu hidden">
+                                <div id="sendKeyMenu" class="send-key-menu pop hidden">
                                     <label class="send-key-option">
                                         <input type="radio" name="sendKey" value="enter" checked />
                                         <span class="option-check" aria-hidden="true"></span>
@@ -314,45 +321,68 @@
                                         <span data-i18n="channel.sendKeyCtrlEnter">按 Ctrl + Enter 键发送消息</span>
                                     </label>
                                 </div>
-                                <div class="send-btn-group">
-                                    <button type="submit" class="btn primary send-btn" data-i18n="channel.send">
-                                        发送
-                                    </button>
-                                    <button
-                                        type="button"
-                                        id="sendKeyBtn"
-                                        class="btn primary send-caret-btn"
-                                        data-i18n-title="channel.sendKeyTitle"
-                                        aria-haspopup="true"
+                                <button
+                                    type="button"
+                                    id="sendKeyBtn"
+                                    class="btn ghost send-caret-btn"
+                                    data-i18n-title="channel.sendKeyTitle"
+                                    aria-haspopup="true"
+                                >
+                                    <svg
+                                        viewBox="0 0 24 24"
+                                        width="14"
+                                        height="14"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        stroke-width="2"
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                        aria-hidden="true"
                                     >
-                                        <svg
-                                            viewBox="0 0 24 24"
-                                            width="13"
-                                            height="13"
-                                            fill="none"
-                                            stroke="currentColor"
-                                            stroke-width="2.6"
-                                            stroke-linecap="round"
-                                            stroke-linejoin="round"
-                                        >
-                                            <path d="m17 14-5-5-5 5" />
-                                        </svg>
-                                    </button>
-                                </div>
+                                        <path d="m6 14 6-6 6 6" />
+                                    </svg>
+                                </button>
+                                <button type="submit" class="btn primary send-btn" data-i18n="channel.send">
+                                    发送
+                                </button>
                             </div>
                         </form>
-                        <div id="mentionMenu" class="mention-menu hidden"></div>
+                        <div id="mentionMenu" class="mention-menu pop hidden"></div>
                     </div>
                 </div>
             </section>
         </main>
 
-        <!-- 预加入浮层 -->
+        <!-- 预加入浮层：邀请链接的门面 -->
         <div id="joinOverlay" class="overlay">
             <div class="modal join-card">
+                <div class="join-mark" aria-hidden="true">
+                    <svg
+                        viewBox="0 0 24 24"
+                        width="22"
+                        height="22"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.75"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                    >
+                        <path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3Z" />
+                        <path d="M19 11v1a7 7 0 0 1-14 0v-1" />
+                        <path d="M12 19v2" />
+                    </svg>
+                </div>
                 <h2 id="joinTitle" data-i18n="channel.joinTitle">加入频道</h2>
                 <p id="joinChannelName" class="join-channel-name">…</p>
-                <div id="hostReadyHint" class="badge host hidden" data-i18n="channel.hostReady">将以主持人身份进入</div>
+                <div class="join-meta">
+                    <span id="hostReadyHint" class="badge host hidden" data-i18n="channel.hostReady"
+                        >将以主持人身份进入</span
+                    >
+                    <span id="joinPresence" class="join-presence hidden">
+                        <span class="lamp on" aria-hidden="true"></span>
+                        <span id="joinPresenceText"></span>
+                    </span>
+                </div>
                 <div class="field">
                     <input id="nickInput" class="input" data-i18n-ph="channel.nickPlaceholder" maxlength="24" />
                 </div>
@@ -618,18 +648,18 @@
             <span class="outage-icon" aria-hidden="true">
                 <svg
                     viewBox="0 0 24 24"
-                    width="17"
-                    height="17"
+                    width="18"
+                    height="18"
                     fill="none"
                     stroke="currentColor"
-                    stroke-width="2"
+                    stroke-width="1.75"
                     stroke-linecap="round"
                     stroke-linejoin="round"
                 >
-                    <line x1="2" y1="2" x2="22" y2="22" />
-                    <path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V5a3 3 0 0 0-5.94-.6" />
-                    <path d="M17 16.95A7 7 0 0 1 5 12v-2m14 0v2c0 1.16-.29 2.26-.8 3.22" />
-                    <line x1="12" y1="19" x2="12" y2="22" />
+                    <line x1="4" y1="4" x2="20" y2="20" />
+                    <path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3Z" />
+                    <path d="M19 11v1a7 7 0 0 1-.8 3.2M5 12v-1" />
+                    <path d="M12 19v2" />
                 </svg>
             </span>
             <span class="outage-text">

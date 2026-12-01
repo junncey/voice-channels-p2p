@@ -1,52 +1,31 @@
 /* ============================================================
-   频道页第三部分 — 消息生命周期（编辑 / 撤回 /
-   回应）、日期分隔、回到底部按钮、正在输入条、
-   聊天搜索、表情选择器、自我静音、触屏 PTT、
-   分段控件
+   频道页第二部分 — 消息生命周期（编辑 / 撤回 / 回应）、
+   日期分隔、回到底部、正在输入、聊天搜索、表情选择器、
+   触屏 PTT、分段控件
    ============================================================ */
 
-/* ============================================================
-   新增：消息生命周期（编辑 / 撤回 / 回应）、日期分隔、
-   回到底部按钮、正在输入条、聊天搜索、表情选择器、
-   自我静音、触屏 PTT、分段控件
-   ============================================================ */
-
-/* 日期分隔 — 日历式分界线，而非时间小胶囊 */
+/* 日期分隔：加粗一档，不做胶囊 */
 .chat-time.day {
+    padding: 2px 10px;
     font-weight: 600;
     color: var(--text-2);
-    padding: 2px 10px;
-    letter-spacing: 0.04em;
 }
 
-/* 撤回消息的墓碑样式 */
+/* 撤回消息的墓碑 */
 .msg.recalled .msg-bubble {
     background: transparent;
-    border: 1px dashed var(--border);
-    box-shadow: none;
-}
-/* 尾部菱形属于实底气泡 — 在透明墓碑上会
-   悬浮成一粒孤立的色点 */
-.msg.recalled .msg-bubble::before,
-.msg.recalled .msg-bubble.img::before {
-    content: none;
+    border: 1px dashed var(--line);
 }
 .msg-text.tombstone {
     color: var(--text-3);
     font-style: italic;
     font-size: 12.5px;
 }
-/* 自己的气泡会为强调色填充改写文字颜色（.msg.self .msg-text，
-   以及浅色主题的白字覆盖）— 透明墓碑必须在两种主题下
-   都夺回弱化的文字色，因此以同等优先级重新声明，
-   并放在这些规则之后 */
+/* 墓碑在两种主题下都要夺回弱化的文字色（自己的气泡会改写文字色） */
 .msg.recalled .msg-text {
     color: var(--text-3);
     font-style: italic;
     font-size: 12.5px;
-}
-html[data-theme='light'] .msg.recalled .msg-text {
-    color: var(--text-3);
 }
 .msg.recalled .msg-quote {
     opacity: 0.55;
@@ -61,54 +40,35 @@ html[data-theme='light'] .msg.recalled .msg-text {
     white-space: nowrap;
 }
 
-/* 悬停操作组（回复 / 回应 / 编辑 / 撤回） */
+/* 悬停操作组（回复 / 回应 / 编辑 / 撤回）—— 完全悬浮于气泡上方 */
 .msg-actions {
     position: absolute;
-    /* 完全悬浮于气泡上方 — top 若用正值内缩，恰好会盖住正被操作的
-       消息的首行文本。水平锚点取消息列（36px 头像 + 10px 间距）：
-       行本身会拉伸到面板宽度，right:6px 会让操作组
-       孤零零落在最右边缘，
-       远离左对齐的消息。 */
+    /* 水平锚点取消息列（32px 头像 + 10px 间距）：包装盒透明条带
+       是气泡与胶囊之间的悬停桥，避免指针穿过空白死区时 :hover 丢失 */
     top: -36px;
-    left: 46px;
+    left: 42px;
     display: none;
     gap: 2px;
-    /* 包装盒的底边与行的顶边保持齐平，可见的胶囊由其上方的 ::before 绘制：
-       这条透明的 10px 条带就是悬停桥。没有它的话，指针会穿过气泡与
-       胶囊之间的空白死区，:hover 状态随即丢失，操作组在鼠标
-       还没移到时就会收拢消失。该条带只覆盖行间那 10px 空隙，
-       恰好补全这段悬停路径，
-       因此绝不会抢走上方消息行的点击。 */
-    padding: 2px 2px 10px;
-    background: none;
-    border: 0;
-    box-shadow: none;
+    padding: 3px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--bg-1);
+    box-shadow: var(--shadow-pop);
     z-index: 4;
-}
-
-/* 可见的胶囊 — 不含悬停桥条带 */
-.msg-actions::before {
-    content: '';
-    position: absolute;
-    inset: 0 0 10px 0;
-    background: var(--bg-2);
-    border: 1px solid var(--border-soft);
-    border-radius: var(--radius-s);
-    box-shadow: var(--shadow-1);
-    z-index: -1;
 }
 .msg.self .msg-actions {
     left: auto;
-    /* 镜像：位于自己气泡右上角上方 */
-    right: 46px;
+    right: 42px;
 }
 .msg:hover .msg-actions,
 .msg:focus-within .msg-actions {
     display: inline-flex;
 }
 .msg-action-btn {
-    min-width: 24px;
-    height: 24px;
+    display: grid;
+    place-items: center;
+    min-width: 28px;
+    height: 26px;
     padding: 0 4px;
     border: 0;
     border-radius: 6px;
@@ -124,7 +84,7 @@ html[data-theme='light'] .msg.recalled .msg-text {
 }
 .msg-action-btn.danger:hover {
     background: var(--danger-dim);
-    color: var(--danger);
+    color: var(--danger-text);
 }
 
 /* 气泡下方的回应小片 */
@@ -138,20 +98,20 @@ html[data-theme='light'] .msg.recalled .msg-text {
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    padding: 2px 7px;
+    padding: 2px 8px;
+    border: 1px solid var(--line);
     border-radius: 999px;
-    border: 1px solid var(--border);
     background: var(--bg-2);
-    font-size: 12.5px;
+    font-size: var(--fs-s);
     color: var(--text-2);
     cursor: pointer;
     line-height: 1.4;
 }
 .msg-reaction:hover {
-    border-color: var(--accent);
+    border-color: var(--accent-ring);
 }
 .msg-reaction.mine {
-    border-color: var(--accent);
+    border-color: var(--accent-ring);
     background: var(--accent-dim);
     color: var(--text-1);
 }
@@ -163,44 +123,41 @@ html[data-theme='light'] .msg.recalled .msg-text {
     justify-content: flex-end;
 }
 
-/* 回到底部按钮（置于输入区内，悬浮其上） */
-#chatComposer {
-    position: relative;
-}
+/* 回到底部按钮（挂在 #chatComposer 内，悬浮其上） */
 .chat-jump {
     position: absolute;
     bottom: 100%;
     right: 16px;
-    margin-bottom: 10px;
+    z-index: 5;
     display: inline-flex;
     align-items: center;
     gap: 4px;
+    margin-bottom: 10px;
     padding: 5px 12px;
+    border: 1px solid var(--line);
     border-radius: 999px;
-    border: 1px solid var(--border);
     background: var(--bg-2);
     color: var(--text-1);
-    font-size: 12px;
-    box-shadow: var(--shadow-1);
+    font-size: var(--fs-xs);
+    box-shadow: var(--shadow-pop);
     cursor: pointer;
-    z-index: 5;
 }
 .chat-jump:hover {
-    border-color: var(--accent);
-    color: var(--accent);
+    border-color: var(--accent-ring);
+    color: var(--accent-text);
 }
 
 /* 输入区上方的正在输入指示 */
 .typing-bar {
-    padding: 2px 4px 4px;
-    font-size: 12px;
+    min-height: 22px;
+    padding: 0 6px;
+    font-size: var(--fs-xs);
     color: var(--text-3);
-    min-height: 18px;
 }
 .typing-bar .dot {
-    animation: typingPulse 1.2s infinite ease-in-out;
+    animation: typing-pulse 1.2s infinite ease-in-out;
 }
-@keyframes typingPulse {
+@keyframes typing-pulse {
     0%,
     100% {
         opacity: 0.35;
@@ -210,30 +167,28 @@ html[data-theme='light'] .msg.recalled .msg-text {
     }
 }
 
-/* 编辑条沿用回复条样式，改用中性强调色 */
-.reply-bar.edit .reply-label {
-    color: var(--info);
-}
-
 /* 聊天搜索（面板头部） */
 .chat-search {
     display: flex;
     align-items: center;
     gap: 6px;
     min-width: 0;
+    margin-left: auto;
 }
 .chat-search-input {
     width: 180px;
-    padding: 5px 10px;
+    height: 32px;
+    padding: 0 10px;
     font-size: 12.5px;
 }
 .chat-search-count {
     font-size: 11.5px;
     color: var(--text-3);
     white-space: nowrap;
+    font-variant-numeric: tabular-nums;
 }
 .chat-search-btn.active {
-    color: var(--accent);
+    color: var(--accent-text);
 }
 /* 搜索过滤：不匹配的行（含分隔条）一律隐藏 */
 .chat-messages.searching .msg.miss,
@@ -241,10 +196,10 @@ html[data-theme='light'] .msg.recalled .msg-text {
     display: none;
 }
 .chat-messages.searching .msg.hit .msg-bubble {
-    border-color: var(--accent-dim);
+    border: 1px solid var(--accent-ring);
 }
 
-/* 表情选择器弹层 */
+/* 表情选择器弹层（emoji.js 以 fixed 定位、挂到 body） */
 .emoji-picker {
     position: fixed;
     z-index: 60;
@@ -252,16 +207,18 @@ html[data-theme='light'] .msg.recalled .msg-text {
     grid-template-columns: repeat(6, 34px);
     gap: 2px;
     padding: 8px;
-    border-radius: var(--radius-m);
-    background: var(--bg-2);
-    border: 1px solid var(--border);
-    box-shadow: var(--shadow-1);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--bg-1);
+    box-shadow: var(--shadow-pop);
 }
 .emoji-picker-item {
+    display: grid;
+    place-items: center;
     width: 34px;
     height: 34px;
     border: 0;
-    border-radius: 8px;
+    border-radius: var(--r-s);
     background: transparent;
     font-size: 19px;
     line-height: 1;
@@ -271,46 +228,16 @@ html[data-theme='light'] .msg.recalled .msg-text {
     background: var(--bg-3);
 }
 
-/* 自我静音（语音控制区 + 成员徽章） */
-#deafenBtn.on {
-    background: var(--danger-dim);
-    color: var(--danger);
-    border-color: var(--danger);
-}
-.member-deafen {
-    display: none;
-    color: var(--warn);
-    line-height: 0;
-}
-.member-deafen.on {
-    display: inline-flex;
-}
-
-/* 「一起听」声音分享（语音控制区 + 成员徽章） */
-#shareSoundBtn.on {
-    background: var(--accent-dim);
-    color: var(--accent);
-    border-color: var(--accent);
-}
-.member-share {
-    display: none;
-    color: var(--accent);
-    line-height: 0;
-}
-.member-share.on {
-    display: inline-flex;
-}
-
 /* 触屏按键说话（PTT）按钮 */
 .ptt-hold-btn {
     height: 54px;
-    border-radius: var(--radius-m);
-    border: 1px solid var(--accent);
+    border: 1px solid var(--accent-ring);
+    border-radius: var(--r-ctl);
     background: var(--bg-2);
     color: var(--text-1);
-    font-size: 14px;
+    font-size: var(--fs-m);
     font-weight: 600;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.04em;
     cursor: pointer;
     user-select: none;
     -webkit-user-select: none;
@@ -318,11 +245,11 @@ html[data-theme='light'] .msg.recalled .msg-text {
 }
 .ptt-hold-btn.active {
     background: var(--accent);
-    color: #08281b;
-    box-shadow: 0 0 0 4px var(--accent-dim);
+    border-color: var(--accent);
+    color: var(--on-accent);
 }
 
-/* 触屏兜底：点按成员卡片显示仅悬停可见的操作 */
+/* 触屏兜底：点按成员行显示仅悬停可见的操作 */
 @media (pointer: coarse) {
     .member {
         cursor: pointer;
@@ -336,43 +263,32 @@ html[data-theme='light'] .msg.recalled .msg-text {
     }
 }
 
-/* 持续说话光环 — 头像光晕随 --lvl（0..1）呼吸起伏 */
-.member {
-    --lvl: 0;
-}
-.member.speaking .member-avatar {
-    box-shadow:
-        0 0 0 2px var(--bg-1),
-        0 0 0 calc(3px + var(--lvl, 0) * 3px) var(--accent),
-        0 0 calc(10px + var(--lvl, 0) * 22px) var(--accent-glow);
-}
-
 /* 分段控件（设置：主题 + 语言） */
 .segmented {
     display: inline-flex;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-s);
-    overflow: hidden;
+    gap: 2px;
+    padding: 3px;
+    border-radius: var(--r-ctl);
+    background: var(--bg-3);
 }
 .segment {
-    padding: 6px 14px;
+    height: 30px;
+    padding: 0 14px;
     border: 0;
+    border-radius: 7px;
     background: transparent;
     color: var(--text-2);
-    font-size: 12.5px;
+    font-size: var(--fs-s);
+    font-weight: 500;
     cursor: pointer;
     transition:
         background var(--speed) var(--ease),
         color var(--speed) var(--ease);
 }
-.segment + .segment {
-    border-left: 1px solid var(--border-soft);
-}
 .segment:hover {
     color: var(--text-1);
 }
 .segment.active {
-    background: var(--accent-dim);
-    color: var(--accent);
-    font-weight: 600;
+    background: var(--bg-1);
+    color: var(--text-1);
 }

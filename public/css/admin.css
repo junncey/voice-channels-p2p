@@ -3,10 +3,12 @@
    ============================================================ */
 
 .page {
-    max-width: 1060px;
+    max-width: 1100px;
     margin: 0 auto;
-    padding: 0 20px 60px;
+    padding: 0 24px 60px;
 }
+
+/* ---------- 登录 ---------- */
 
 .login-view {
     display: flex;
@@ -16,14 +18,25 @@
 }
 
 .login-modal {
-    text-align: center;
+    max-width: 380px;
+}
+
+.login-mark {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    margin-bottom: 18px;
+    border-radius: 13px;
+    background: var(--accent);
+    color: var(--on-accent);
 }
 
 .login-error {
     min-height: 18px;
-    font-size: 12.5px;
-    color: var(--danger);
     margin-bottom: 8px;
+    font-size: 12.5px;
+    color: var(--danger-text);
 }
 
 .login-btn {
@@ -31,28 +44,33 @@
 }
 
 .login-back {
-    display: inline-block;
+    display: block;
     margin-top: 16px;
-    font-size: 12.5px;
+    font-size: var(--fs-s);
     color: var(--text-3);
+    text-align: center;
 }
 
 .login-back:hover {
     color: var(--text-1);
+    text-decoration: none;
 }
 
 /* ---------- 控制台 ---------- */
 
 .admin-topbar {
-    height: var(--header-h);
     display: flex;
     align-items: center;
     justify-content: space-between;
+    height: var(--header-h);
 }
 
 .admin-topbar h1 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
     font-size: 17px;
-    font-weight: 800;
+    font-weight: 700;
 }
 
 .admin-topbar-actions {
@@ -60,46 +78,50 @@
     gap: 8px;
 }
 
+/* 主操作在左，工具组靠右 */
 .admin-toolbar {
     display: flex;
     align-items: center;
-    gap: 14px;
-    margin: 6px 0 14px;
+    gap: 8px;
+    margin: 4px 0 16px;
+}
+
+.admin-toolbar #statsBtn {
+    margin-left: auto;
 }
 
 .admin-error {
     font-size: 12.5px;
-    color: var(--danger);
+    color: var(--danger-text);
 }
 
 .table-wrap {
-    border: 1px solid var(--border-soft);
-    border-radius: var(--radius-l);
-    background: var(--bg-1);
     overflow-x: auto;
+    border: 1px solid var(--line);
+    border-radius: var(--r-pop);
+    background: var(--bg-1);
 }
 
 .admin-table {
     width: 100%;
-    border-collapse: collapse;
-    font-size: 13.5px;
     min-width: 760px;
+    border-collapse: collapse;
+    font-size: var(--fs-m);
 }
 
 .admin-table th {
+    padding: 11px 16px;
+    border-bottom: 1px solid var(--line-soft);
     text-align: left;
-    font-size: 12px;
-    font-weight: 700;
+    font-size: 12.5px;
+    font-weight: 500;
     color: var(--text-3);
-    letter-spacing: 0.05em;
-    padding: 12px 14px;
-    border-bottom: 1px solid var(--border-soft);
     white-space: nowrap;
 }
 
 .admin-table td {
-    padding: 12px 14px;
-    border-bottom: 1px solid var(--border-soft);
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--line-soft);
     vertical-align: middle;
 }
 
@@ -107,70 +129,75 @@
     border-bottom: none;
 }
 
-.admin-table tbody tr:hover {
+.admin-table tbody tr:hover td {
     background: var(--bg-2);
 }
 
 .admin-table .name-cell {
-    font-weight: 700;
+    font-weight: 600;
+}
+
+.admin-table .name-cell .badge {
+    margin-left: 8px;
+    vertical-align: 1px;
 }
 
 .admin-table .id-cell {
     font-family: var(--mono);
-    font-size: 12px;
+    font-size: var(--fs-s);
     color: var(--text-2);
 }
 
 .admin-table .count-cell {
     font-variant-numeric: tabular-nums;
-    color: var(--accent);
-    font-weight: 700;
-}
-
-.admin-table .count-cell.zero {
     color: var(--text-3);
-    font-weight: 500;
 }
 
-.admin-table .hosts-cell {
-    color: var(--text-2);
-    max-width: 200px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.admin-table .updated-cell {
-    color: var(--text-3);
-    font-size: 12px;
-    white-space: nowrap;
-}
-
-/* 在线人数兼作成员列表展开开关 */
-.admin-table .count-toggle {
+.admin-table .count-cell .count-toggle {
     appearance: none;
-    background: none;
-    border: none;
     padding: 0;
+    border: none;
+    background: none;
     font: inherit;
     font-variant-numeric: tabular-nums;
-    color: var(--text-3);
-    font-weight: 500;
+    color: inherit;
     cursor: default;
 }
 
-.admin-table .count-toggle.has-members {
-    color: var(--accent);
-    font-weight: 700;
+/* 在线人数兼作成员列表展开开关：有人时可点 */
+.admin-table .count-cell .count-toggle.has-members {
+    color: var(--accent-text);
+    font-weight: 600;
     cursor: pointer;
     text-decoration: underline dotted;
     text-underline-offset: 3px;
 }
 
+.admin-table .hosts-cell {
+    max-width: 200px;
+    overflow: hidden;
+    color: var(--text-2);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.admin-table .updated-cell {
+    font-size: var(--fs-s);
+    color: var(--text-3);
+    white-space: nowrap;
+}
+
+.admin-table .actions-cell {
+    display: flex;
+    gap: 6px;
+    justify-content: flex-end;
+    white-space: nowrap;
+}
+
 /* 可展开的成员子行（管理员踢人列表） */
 .admin-table .members-row td {
-    background: var(--bg-2, rgba(128, 128, 128, 0.08));
-    padding: 8px 12px 12px;
+    padding: 10px 16px 14px;
+    background: var(--bg-2);
 }
 
 /* 必须位于 td 内部：flex 化的 td 不再是 table-cell，
@@ -183,18 +210,19 @@
 }
 
 .members-empty {
+    font-size: var(--fs-s);
     color: var(--text-3);
-    font-size: 12.5px;
 }
 
 .member-pill {
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    padding: 4px 8px;
-    border: 1px solid var(--border, rgba(128, 128, 128, 0.3));
-    border-radius: 8px;
-    font-size: 12.5px;
+    height: 34px;
+    padding: 0 5px 0 4px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    font-size: var(--fs-s);
 }
 
 .member-pill.ghost {
@@ -202,28 +230,31 @@
 }
 
 .member-pill-name {
-    font-weight: 600;
+    font-weight: 500;
+}
+
+.member-pill .badge {
+    height: 18px;
 }
 
 .member-pill .badge.ghost-badge {
-    background: var(--warn-dim, rgba(200, 150, 0, 0.15));
-    color: var(--warn, #b8860b);
+    color: var(--danger-text);
+    background: var(--danger-dim);
 }
 
-.admin-table .actions-cell {
-    white-space: nowrap;
-    display: flex;
-    gap: 6px;
-    justify-content: flex-end;
+.member-pill .btn {
+    height: 24px;
+    padding: 0 8px;
+    font-size: var(--fs-xs);
 }
 
 .empty-state {
-    text-align: center;
     padding: 60px 0;
+    text-align: center;
     color: var(--text-2);
 }
 
-/* ---------- 编辑弹窗 ---------- */
+/* ---------- 编辑 / 服务器设置弹窗 ---------- */
 
 .editor-modal {
     max-width: 480px;
@@ -255,14 +286,13 @@
     align-items: center;
     gap: 8px;
     cursor: pointer;
-    font-size: 13px;
+    font-size: var(--fs-s);
     color: var(--text-1);
 }
 
 .check-field input[type='checkbox'] {
     width: 16px;
     height: 16px;
-    accent-color: var(--accent);
 }
 
 .host-rows {
@@ -284,18 +314,19 @@
 
 .host-row .btn {
     flex: 0 0 auto;
+    width: 36px;
 }
 
 .confirm-text {
-    color: var(--text-2);
     margin-bottom: 18px;
+    color: var(--text-2);
 }
 
 /* 频道密码编辑相关 */
 
 .pw-flag {
     margin-left: 6px;
-    font-size: 12px;
+    font-size: var(--fs-xs);
     cursor: help;
 }
 
@@ -304,7 +335,7 @@
     align-items: center;
     gap: 6px;
     margin-top: 4px;
-    font-size: 13px;
+    font-size: var(--fs-s);
     color: var(--text-2);
     cursor: pointer;
     user-select: none;
@@ -314,17 +345,13 @@
     accent-color: var(--danger);
 }
 
-/* ============================================================
-   新增：统计面板 + 审计日志
-   ============================================================ */
+/* ---------- 统计 + 审计 ---------- */
 
 .stats-modal,
 .audit-modal {
-    width: min(680px, 92vw);
-    /* 基础 .modal 将 max-width 限死在 400px — 不解除的话这两个
-       面板会被悄悄压窄，审计行会逐字符换行 */
-    max-width: 92vw;
+    max-width: 660px;
 }
+
 .stats-body {
     display: flex;
     flex-direction: column;
@@ -332,78 +359,114 @@
     max-height: 60vh;
     overflow-y: auto;
 }
+
+/* 定义网格：发丝线分隔，不做同款卡片 */
 .stats-cards {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-    gap: 10px;
+    grid-template-columns: repeat(4, 1fr);
+    overflow: hidden;
+    border: 1px solid var(--line-soft);
+    border-radius: 12px;
 }
+
 .stat-card {
     display: flex;
     flex-direction: column;
     gap: 4px;
-    padding: 12px;
-    border: 1px solid var(--border-soft);
-    border-radius: var(--radius-m);
-    background: var(--bg-1);
+    padding: 14px 16px;
+    border-right: 1px solid var(--line-soft);
+    border-bottom: 1px solid var(--line-soft);
 }
+
+.stat-card:nth-child(4n) {
+    border-right: none;
+}
+
+.stat-card:nth-last-child(-n + 4) {
+    border-bottom: none;
+}
+
 .stat-label {
-    font-size: 11.5px;
+    font-size: 12.5px;
     color: var(--text-3);
 }
+
 .stat-value {
-    font-size: 16px;
-    font-weight: 700;
+    font-size: var(--fs-xl);
+    font-weight: 600;
     font-variant-numeric: tabular-nums;
     color: var(--text-1);
 }
+
 .stats-table {
     width: 100%;
+    min-width: 0;
 }
 
 .audit-body {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 2px;
     max-height: 60vh;
     overflow-y: auto;
-    font-size: 12.5px;
+    font-size: var(--fs-s);
 }
+
 .audit-row {
     display: flex;
     align-items: baseline;
-    gap: 10px;
-    padding: 5px 8px;
-    border-radius: var(--radius-s);
+    gap: 12px;
+    padding: 6px 8px;
+    border-radius: var(--r-s);
 }
-.audit-row:nth-child(odd) {
-    background: var(--bg-1);
+
+.audit-row:hover {
+    background: var(--bg-2);
 }
+
 .audit-time {
-    flex: 0 0 auto;
-    color: var(--text-3);
+    flex: none;
     font-variant-numeric: tabular-nums;
+    color: var(--text-3);
 }
+
 .audit-event {
-    flex: 0 0 auto;
+    flex: none;
     min-width: 84px;
-    font-weight: 600;
-    color: var(--accent);
+    font-weight: 500;
+    color: var(--text-1);
 }
+
 .audit-event.hostKick,
 .audit-event.adminKick,
 .audit-event.adminKickGhost,
 .audit-event.hostRecall,
 .audit-event.channelDelete {
-    color: var(--danger);
+    color: var(--danger-text);
 }
+
 .audit-event.restore,
 .audit-event.backup,
 .audit-event.scheduledBackup {
     color: var(--info);
 }
+
 .audit-fields {
     flex: 1 1 0;
     min-width: 0;
     color: var(--text-2);
     word-break: break-all;
+}
+
+/* 可见性徽章：公开 = 中性实底，隐藏 = 描边（admin.js 对公开频道写 .on） */
+.admin-table .badge {
+    background: transparent;
+    border: 1px solid var(--line);
+    color: var(--text-2);
+}
+
+.admin-table .badge.on {
+    background: var(--bg-3);
+    border-color: transparent;
+    color: var(--text-1);
 }

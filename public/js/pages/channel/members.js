@@ -207,8 +207,9 @@ export function createMembers({
                         (rec.lossStreaks.get(peerId)?.unstable ? ' unstable' : ''),
                     dataset: { id: peerId },
                 });
+                // 头像外套 .member-seat：说话环由它的 ::before 画（img 用不了伪元素）
                 node.append(
-                    memberAvatarNode(info),
+                    el('span', { class: 'member-seat' }, memberAvatarNode(info)),
                     el(
                         'div',
                         { class: 'member-info' },
@@ -367,8 +368,11 @@ export function createMembers({
     }
 
     /** 按钮内容来自静态 SVG 常量 + textContent 标签 —— 绝不
-     * 拼字符串造 HTML，将来哪怕插入变量也不会变成 XSS 汇聚点。 */
+     * 拼字符串造 HTML，将来哪怕插入变量也不会变成 XSS 汇聚点。
+     * 标签同时写入 title / aria-label：窄屏下文字隐藏后图标钮仍有名。 */
     function setIconBtn(btn, icon, label) {
+        btn.title = label;
+        btn.setAttribute('aria-label', label);
         btn.replaceChildren(el('span', { html: icon }), el('span', { text: label }));
     }
 

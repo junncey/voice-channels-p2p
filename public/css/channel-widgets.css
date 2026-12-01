@@ -1,17 +1,29 @@
 /* ============================================================
-   频道页第二部分 — 设置弹窗（音频 / 设备 /
-   外观 / 头像）、自绘下拉框、操作音效、
-   加入遮罩、响应式断点、浅色主题覆盖、
-   回复输入条 + @提及自动补全
+   频道页第三部分 — 设置弹窗、自绘下拉框、开关、操作音效、
+   加入卡片、各类浮层（发送方式 / 一起听来源 / @提及）、
+   待发图片、回复条、媒体中断横幅
    ============================================================ */
 
-/* ---------- 音频设置弹窗 ---------- */
+/* ---------- 浮层通用外观 ---------- */
+
+.pop {
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--bg-1);
+    box-shadow: var(--shadow-pop);
+}
+
+/* ---------- 设置弹窗 ---------- */
 
 .settings-modal {
-    max-width: 520px;
-    max-height: min(680px, 92dvh);
     display: flex;
     flex-direction: column;
+    max-width: 560px;
+    max-height: min(720px, 92dvh);
+}
+
+.settings-modal h2 {
+    flex: none;
 }
 
 .settings-body {
@@ -19,25 +31,21 @@
     overflow-y: auto;
     display: flex;
     flex-direction: column;
-    gap: 14px;
     padding-right: 4px;
 }
 
+/* 分节：发丝线分隔，不再套一层卡片 */
 .settings-section {
     display: flex;
     flex-direction: column;
-    gap: 12px;
-    padding: 14px 16px;
-    border: 1px solid var(--border-soft);
-    border-radius: var(--radius-m);
-    background: var(--bg-2);
+    gap: 14px;
+    padding: 16px 0;
+    border-top: 1px solid var(--line-soft);
 }
 
 .settings-section > h3 {
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    color: var(--text-2);
+    font-size: var(--fs-m);
+    font-weight: 600;
 }
 
 .settings-section .field {
@@ -48,57 +56,38 @@
     align-self: flex-start;
 }
 
-/* 自定义头像选择行（设置弹窗） */
+/* 自定义头像选择行 */
 .avatar-row {
     display: flex;
     align-items: center;
-    gap: 14px;
+    gap: 16px;
 }
 
 .avatar-preview {
-    width: 48px;
-    height: 48px;
-    flex: 0 0 auto;
-    border-radius: 12px;
-    overflow: hidden;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-weight: 700;
-    font-size: 18px;
-    color: #fff;
-    border: 1px solid var(--border);
+    width: 56px;
+    height: 56px;
+    flex: none;
+    overflow: hidden;
+    border: 1px dashed var(--line);
+    border-radius: 50%;
+    font-weight: 600;
+    font-size: var(--fs-xl);
+    color: var(--text-3);
 }
 
 .avatar-preview .member-avatar {
     width: 100%;
     height: 100%;
-    border-radius: 0;
-}
-
-.avatar-preview img.member-avatar {
-    border-radius: 12px;
+    border-radius: 50%;
 }
 
 .avatar-actions {
     display: flex;
-    gap: 8px;
     flex-wrap: wrap;
-}
-
-.level-meter {
-    height: 6px;
-    border-radius: 3px;
-    background: var(--bg-3);
-    overflow: hidden;
-}
-
-#settingsMicBar {
-    height: 100%;
-    width: 0%;
-    border-radius: 3px;
-    background: linear-gradient(90deg, var(--accent), var(--accent-strong));
-    transition: width 0.1s linear;
+    gap: 8px;
 }
 
 .switch-row {
@@ -106,32 +95,32 @@
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    font-size: 13.5px;
+    font-size: var(--fs-m);
     cursor: pointer;
 }
 
 .switch {
     appearance: none;
     -webkit-appearance: none;
-    flex: 0 0 auto;
+    position: relative;
+    flex: none;
     width: 40px;
-    height: 22px;
+    height: 24px;
+    margin: 0;
+    border: 1px solid var(--line);
     border-radius: 999px;
     background: var(--bg-3);
-    border: 1px solid var(--border);
-    position: relative;
     cursor: pointer;
     transition:
         background var(--speed) var(--ease),
         border-color var(--speed) var(--ease);
-    margin: 0;
 }
 
 .switch::after {
     content: '';
     position: absolute;
-    top: 2px;
-    left: 2px;
+    top: 3px;
+    left: 3px;
     width: 16px;
     height: 16px;
     border-radius: 50%;
@@ -147,11 +136,11 @@
 }
 
 .switch:checked::after {
-    transform: translateX(18px);
-    background: #08281b;
+    transform: translateX(16px);
+    background: var(--on-accent);
 }
 
-/* 被音乐模式禁用 — 底层采集约束由该模式接管 */
+/* 被音乐模式禁用 —— 底层采集约束由该模式接管 */
 .switch:disabled,
 .switch-row:has(.switch:disabled) {
     opacity: 0.45;
@@ -159,7 +148,8 @@
 }
 
 .settings-hint {
-    font-size: 12px;
+    font-size: var(--fs-xs);
+    line-height: 1.6;
     color: var(--text-3);
 }
 
@@ -175,19 +165,20 @@
     justify-content: space-between;
     gap: 10px;
     width: 100%;
-    padding: 9px 12px;
-    border-radius: var(--radius-s);
-    border: 1px solid var(--border);
+    height: 36px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-ctl);
     background: var(--bg-2);
     color: var(--text-1);
     text-align: left;
-    font-size: 14px;
+    font-size: var(--fs-m);
     transition: border-color var(--speed) var(--ease);
 }
 
 .dropdown-trigger:hover:not(:disabled),
 .dropdown-trigger[aria-expanded='true'] {
-    border-color: var(--accent);
+    border-color: var(--accent-text);
 }
 
 .dropdown-trigger:disabled {
@@ -203,8 +194,8 @@
 }
 
 .dropdown-chevron {
-    flex: 0 0 auto;
     display: inline-flex;
+    flex: none;
     color: var(--text-3);
     transition: transform var(--speed) var(--ease);
 }
@@ -216,26 +207,26 @@
 .dropdown-menu {
     position: fixed;
     z-index: 260;
+    max-height: 262px;
     margin: 0;
     padding: 6px;
-    list-style: none;
-    background: var(--bg-1);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-m);
-    box-shadow: var(--shadow-1);
-    max-height: 262px;
     overflow-y: auto;
+    list-style: none;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--bg-1);
+    box-shadow: var(--shadow-pop);
     animation: fade-in 0.12s var(--ease);
 }
 
 .dropdown-option {
     padding: 8px 12px;
-    border-radius: var(--radius-s);
+    border-radius: var(--r-s);
     font-size: 13.5px;
-    cursor: pointer;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+    cursor: pointer;
 }
 
 .dropdown-option:hover,
@@ -244,18 +235,18 @@
 }
 
 .dropdown-option.selected {
-    color: var(--accent);
-    font-weight: 600;
+    color: var(--accent-text);
+    font-weight: 500;
 }
 
 .volume-row {
     display: flex;
     align-items: center;
     gap: 12px;
-    font-size: 13.5px;
+    font-size: var(--fs-m);
 }
 
-/* 按键说话绑定键行（设置弹窗）：标签左、录制按钮右；录制态呼吸高亮提示等待按键 */
+/* 按键说话绑定键行：标签左、录制按钮右；录制态呼吸提示等待按键 */
 .ptt-key-row {
     justify-content: space-between;
     margin: 2px 0 6px;
@@ -263,48 +254,40 @@
 
 .ptt-key-row .btn {
     min-width: 88px;
-    text-align: center;
+    font-variant-numeric: tabular-nums;
 }
 
 .ptt-key-row .btn.recording {
-    border-color: var(--accent);
-    color: var(--accent);
-    animation: ptt-key-rec 1.2s ease-in-out infinite;
+    border-color: var(--accent-ring);
+    color: var(--accent-text);
+    animation: rec-breathe 1.2s ease-in-out infinite;
 }
 
-@keyframes ptt-key-rec {
+@keyframes rec-breathe {
     50% {
         opacity: 0.55;
     }
 }
 
-.volume-row input[type='range'] {
-    flex: 1;
-    accent-color: var(--accent);
-    cursor: pointer;
-}
-
 .volume-val {
-    flex: 0 0 auto;
-    min-width: 40px;
+    flex: none;
+    min-width: 52px;
     text-align: right;
-    font-size: 12.5px;
+    font-size: var(--fs-s);
     color: var(--text-2);
     font-variant-numeric: tabular-nums;
 }
 
 #testMicBtn.recording {
     border-color: var(--danger);
-    color: var(--danger);
-    animation: pulse 1.2s ease-in-out infinite;
+    color: var(--danger-text);
+    animation: rec-breathe 1.2s ease-in-out infinite;
 }
 
 /* ---------- 操作音效（设置弹窗） ---------- */
 
-/* 所有事件行共用一个 grid（行包装器为 display:contents），因此无论标签
-   长短如何，每一行的下拉菜单都从同一 x 位置开始、并占据相同宽度；
-   名称列以最宽的标签保底，窄屏下被压缩的是选择列
-   （最小 96px，上限 210px） */
+/* 所有事件行共用一个 grid（行包装器为 display:contents），因此每一行的
+   下拉菜单都从同一 x 位置开始；名称列以最宽的标签保底 */
 .sound-event-list {
     display: grid;
     grid-template-columns: auto minmax(min-content, 1fr) minmax(96px, 210px) auto;
@@ -332,10 +315,9 @@
 }
 
 .sound-preview-btn {
-    width: 28px;
-    height: 28px;
-    border-radius: var(--radius-s);
-    border: 1px solid var(--border);
+    width: 30px;
+    height: 30px;
+    border: 1px solid var(--line);
 }
 
 .sound-event-pick {
@@ -344,37 +326,95 @@
 }
 
 .sound-event-pick .dropdown-trigger {
-    padding: 6px 10px;
-    font-size: 13px;
+    height: 30px;
+    padding: 0 10px;
+    font-size: var(--fs-s);
 }
 
-/* ---------- 加入遮罩 ---------- */
+/* ---------- 加入卡片（邀请链接的门面） ---------- */
 
 .join-card {
-    text-align: center;
+    max-width: 420px;
+    padding: 28px;
+}
+
+.join-mark {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    margin-bottom: 18px;
+    border-radius: 13px;
+    background: var(--accent);
+    color: var(--on-accent);
+}
+
+/* 「加入频道」是动作说明；频道名才是卡片标题 */
+.join-card h2 {
+    margin-bottom: 4px;
+    font-size: var(--fs-s);
+    font-weight: 500;
+    color: var(--text-2);
 }
 
 .join-channel-name {
-    color: var(--text-2);
-    margin-bottom: 14px;
-    font-size: 13px;
+    overflow-wrap: anywhere;
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 1.25;
+}
+
+.join-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.join-presence {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: var(--fs-s);
+    font-weight: 500;
+    color: var(--accent-text);
+}
+
+.join-presence .lamp.on {
+    background: var(--accent-ring);
+}
+
+/* 房间里没人：灯不亮、文案降一档 */
+.join-presence.empty {
+    font-weight: 400;
+    color: var(--text-3);
+}
+
+.join-presence.empty .lamp {
+    background: var(--text-3);
 }
 
 .join-card .field {
-    text-align: left;
+    margin: 18px 0 0;
+}
+
+.join-card .input {
+    height: 40px;
 }
 
 .join-error {
     min-height: 18px;
+    margin: 8px 0 10px;
     font-size: 12.5px;
-    color: var(--danger);
-    margin-bottom: 10px;
+    color: var(--danger-text);
 }
 
 .join-btn {
     width: 100%;
-    padding: 11px;
+    height: 44px;
     font-size: 15px;
+    font-weight: 600;
 }
 
 .join-row {
@@ -385,48 +425,12 @@
 
 .join-alt {
     flex: 1;
+    padding: 0 7px;
     font-size: 12.5px;
-    padding: 7px;
 }
 
-#hostReadyHint {
-    margin: 0 0 12px;
-}
+/* ---------- 待发送图片（输入盒内、输入行上方） ---------- */
 
-/* ---------- 响应式 ---------- */
-
-@media (max-width: 860px) {
-    .channel-layout {
-        flex-direction: column;
-        padding: 10px;
-        gap: 10px;
-    }
-
-    .voice-panel {
-        flex: 0 0 auto;
-        max-height: 42vh;
-    }
-
-    .member-list {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        align-content: start;
-    }
-
-    .channel-titles p {
-        display: none;
-    }
-
-    .channel-actions #copyLinkBtn span {
-        display: none;
-    }
-
-    .msg {
-        max-width: 96%;
-    }
-}
-
-/* 待发送图片缩略图放在输入盒内部、输入行上方 */
 .chat-attachments {
     display: flex;
     flex-wrap: wrap;
@@ -438,98 +442,63 @@
     position: relative;
     width: 56px;
     height: 56px;
-    border-radius: var(--radius-s);
     overflow: hidden;
-    border: 1px solid var(--border);
+    border: 1px solid var(--line);
+    border-radius: var(--r-s);
     background: var(--bg-2);
 }
 
 .chat-attachment img {
+    display: block;
     width: 100%;
     height: 100%;
     object-fit: cover;
-    display: block;
 }
 
 .chat-attachment-remove {
     position: absolute;
     top: 0;
     right: 0;
-    width: 18px;
-    height: 18px;
+    width: 20px;
+    height: 20px;
     font-size: 11px;
-    line-height: 18px;
+    line-height: 20px;
     text-align: center;
     color: #fff;
     background: rgba(0, 0, 0, 0.55);
-    border-radius: 0 0 0 var(--radius-s);
+    border-radius: 0 0 0 var(--r-s);
 }
 
 .chat-attachment-remove:hover {
     background: var(--danger);
-    color: #2b0a09;
 }
 
-/* 发送按钮拆分（QQ 风格）：发送主按钮 + 打开发送键菜单的小箭头 */
-
-.send-btn-wrap {
-    position: relative;
-    flex: 0 0 auto;
-}
-
-.send-btn-group {
-    display: flex;
-}
-
-.send-btn-wrap .send-btn {
-    border-radius: var(--radius-s) 0 0 var(--radius-s);
-    padding-left: 14px;
-    padding-right: 14px;
-}
-
-.send-caret-btn {
-    border-radius: 0 var(--radius-s) var(--radius-s) 0;
-    padding: 0 5px;
-    border-left: 1px solid rgba(255, 255, 255, 0.35);
-}
-
-.send-caret-btn svg {
-    transition: transform var(--speed) var(--ease);
-    transform: rotate(180deg);
-}
-
-.send-caret-btn.open svg {
-    transform: none;
-}
-
-/* 悬浮于按钮上方的发送键选项 */
+/* ---------- 悬浮于按钮上方的发送键选项 ---------- */
 
 .send-key-menu {
     position: absolute;
     right: 0;
     bottom: calc(100% + 8px);
-    min-width: 220px;
-    padding: 4px;
+    z-index: 40;
     display: flex;
     flex-direction: column;
-    background: var(--bg-2);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-m);
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
-    z-index: 40;
+    gap: 2px;
+    min-width: 230px;
+    padding: 6px;
 }
 
 .send-key-option {
     display: flex;
     align-items: center;
-    gap: 8px;
-    padding: 8px 10px;
-    border-radius: var(--radius-s);
-    font-size: 13px;
+    gap: 10px;
+    height: 36px;
+    padding: 0 10px;
+    border-radius: var(--r-s);
+    font-size: var(--fs-s);
     color: var(--text-1);
+    white-space: nowrap;
     cursor: pointer;
     user-select: none;
-    white-space: nowrap;
 }
 
 .send-key-option:hover {
@@ -541,22 +510,32 @@
 }
 
 .option-check {
-    flex: 0 0 16px;
-    text-align: center;
-    color: var(--accent);
-    font-weight: 700;
-    font-size: 14px;
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 16px;
+    height: 16px;
+    border: 1.5px solid var(--text-3);
+    border-radius: 50%;
+}
+
+.send-key-option input:checked + .option-check {
+    border-color: var(--accent-ring);
 }
 
 .send-key-option input:checked + .option-check::before {
-    content: '✓';
+    content: '';
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--accent-ring);
 }
 
-/* 「一起听」按钮上方的来源选择（标签页 / 本机应用小工具） */
+/* ---------- 「一起听」按钮上方的来源选择 ---------- */
 
 .share-btn-wrap {
     position: relative;
-    flex: 0 0 46px;
+    flex: 0 0 42px;
     display: flex;
 }
 
@@ -564,16 +543,13 @@
     position: absolute;
     left: 0;
     bottom: calc(100% + 8px);
-    min-width: 250px;
-    max-width: min(330px, calc(100vw - 24px));
-    padding: 4px;
+    z-index: 40;
     display: flex;
     flex-direction: column;
-    background: var(--bg-2);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-m);
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
-    z-index: 40;
+    gap: 2px;
+    min-width: 250px;
+    max-width: min(330px, calc(100vw - 24px));
+    padding: 6px;
 }
 
 .share-source-option {
@@ -582,11 +558,11 @@
     gap: 2px;
     padding: 8px 10px;
     border: 0;
-    border-radius: var(--radius-s);
+    border-radius: var(--r-s);
     background: none;
     text-align: left;
     color: var(--text-1);
-    font-size: 13px;
+    font-size: 13.5px;
     cursor: pointer;
 }
 
@@ -595,33 +571,36 @@
 }
 
 .share-source-hint {
-    font-size: 12px;
-    color: var(--text-2);
+    font-size: var(--fs-xs);
+    line-height: 1.5;
+    color: var(--text-3);
     white-space: normal;
 }
 
-/* 本机应用子列表（点第二个条目展开，来自小工具的音频会话枚举） */
-
+/* 本机应用子列表（来自小工具的音频会话枚举） */
 .share-helper-list {
     display: flex;
     flex-direction: column;
-    margin: 2px 0;
+    margin-top: 4px;
+    padding-top: 4px;
     max-height: 172px;
     overflow-y: auto;
-    border-top: 1px solid var(--border);
+    border-top: 1px solid var(--line-soft);
 }
 
 .share-helper-option {
     display: flex;
     align-items: center;
     gap: 8px;
-    padding: 7px 10px 7px 16px;
+    height: 32px;
+    padding: 0 10px;
     border: 0;
     background: none;
     text-align: left;
     color: var(--text-1);
-    font-size: 12.5px;
+    font-size: var(--fs-s);
     cursor: pointer;
+    border-radius: var(--r-s);
 }
 
 .share-helper-option:hover {
@@ -637,101 +616,81 @@
 .share-helper-badge {
     margin-left: auto;
     flex: none;
-    font-size: 11.5px;
-    padding: 1px 8px;
-    border-radius: 10px;
-    background: #2a2f36;
-    color: #8a97a3;
+    font-size: var(--fs-xs);
+    color: var(--text-3);
 }
 
 .share-helper-badge.on {
-    background: #1d4030;
-    color: #7fd1a8;
+    color: var(--accent-text);
 }
 
 .share-helper-empty {
-    padding: 8px 10px 8px 16px;
-    font-size: 12.5px;
+    padding: 8px 10px;
+    font-size: var(--fs-s);
     color: var(--text-2);
-}
-
-/* ---------- 浅色主题覆盖 ---------- */
-
-/* 毛玻璃头部跟随浅色面板颜色 */
-html[data-theme='light'] .channel-header {
-    background: rgba(255, 255, 255, 0.85);
-}
-
-/* 自己的气泡为 QQ 蓝底白字；图片气泡变体保有自己的
-   （更高优先级）text-1 规则，无需改动 */
-html[data-theme='light'] .msg.self .msg-text {
-    color: #fff;
-}
-
-html[data-theme='light'] .switch:checked::after {
-    background: #fff;
-}
-
-html[data-theme='light'] .chat-attachment-remove:hover {
-    color: #fff;
 }
 
 /* ---------- 回复输入条 + @提及自动补全菜单 ---------- */
 
-.composer-wrap {
-    position: relative;
-}
-
-/* 当前回复上下文固定显示在输入行上方（QQ 风格） */
+/* 当前回复 / 编辑上下文固定显示在输入行上方 */
 .reply-bar {
     display: flex;
     align-items: center;
     gap: 8px;
-    padding: 5px 10px;
-    margin-bottom: 6px;
-    border-left: 3px solid var(--accent);
-    background: rgba(127, 127, 127, 0.12);
-    border-radius: 4px;
-    font-size: 12.5px;
     min-width: 0;
+    margin-bottom: 6px;
+    padding: 5px 10px;
+    border-left: 2px solid var(--accent-ring);
+    border-radius: 4px;
+    background: var(--bg-2);
+    font-size: 12.5px;
 }
 
 .reply-preview {
     display: flex;
     align-items: center;
     gap: 8px;
-    min-width: 0;
     flex: 1 1 auto;
+    min-width: 0;
     overflow: hidden;
 }
 
 .reply-label {
-    color: var(--accent);
-    font-weight: 700;
-    flex: 0 0 auto;
+    flex: none;
+    font-weight: 600;
+    color: var(--accent-text);
 }
 
 .reply-text {
+    min-width: 0;
     color: var(--text-3);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    min-width: 0;
 }
 
 .reply-cancel {
     appearance: none;
-    background: none;
+    flex: none;
+    padding: 2px 6px;
     border: none;
+    background: none;
     color: var(--text-3);
+    font-size: var(--fs-s);
     cursor: pointer;
-    font-size: 13px;
-    padding: 2px 4px;
-    flex: 0 0 auto;
 }
 
 .reply-cancel:hover {
-    color: var(--danger);
+    color: var(--danger-text);
+}
+
+/* 编辑条沿用回复条样式，改用提示色 */
+.reply-bar.edit {
+    border-left-color: var(--info);
+}
+
+.reply-bar.edit .reply-label {
+    color: var(--info);
 }
 
 /* 成员自动补全菜单，锚定在输入区上方 */
@@ -739,41 +698,85 @@ html[data-theme='light'] .chat-attachment-remove:hover {
     position: absolute;
     bottom: calc(100% + 6px);
     left: 0;
-    min-width: 180px;
-    max-height: 220px;
-    overflow-y: auto;
-    background: var(--bg-2);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
-    padding: 4px;
     z-index: 30;
     display: flex;
     flex-direction: column;
+    gap: 2px;
+    min-width: 180px;
+    max-height: 220px;
+    overflow-y: auto;
+    padding: 4px;
 }
 
 .mention-item {
     appearance: none;
-    background: none;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    height: 34px;
+    padding: 0 10px;
     border: none;
+    border-radius: var(--r-s);
+    background: none;
     color: var(--text-1);
     text-align: left;
-    font: inherit;
-    font-size: 13px;
-    padding: 6px 10px;
-    border-radius: 6px;
+    font-size: 13.5px;
     cursor: pointer;
-    display: flex;
-    gap: 4px;
-    align-items: center;
 }
 
 .mention-item.active {
     background: var(--accent-dim);
-    color: var(--accent);
+    color: var(--accent-text);
 }
 
 .mention-at {
-    color: var(--accent);
-    font-weight: 700;
+    font-weight: 600;
+}
+
+/* ---------- 媒体中断横幅 —— 自愈进行中 / 已失败 ---------- */
+
+.outage-banner {
+    position: fixed;
+    top: 14px;
+    left: 50%;
+    z-index: 90;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    max-width: min(92vw, 460px);
+    padding: 8px 10px 8px 14px;
+    transform: translateX(-50%);
+    border: 1px solid var(--danger);
+    border-radius: var(--r-ctl);
+    background: var(--bg-2);
+    box-shadow: var(--shadow-pop);
+}
+
+/* 中断胶囊悬浮在头部之上；若同一时间发布了新版本，
+   更新提示条（在文档流中、位于头部上方）会把它往下推 */
+body.has-update-bar .outage-banner {
+    top: calc(14px + var(--update-bar-h, 0px));
+}
+
+.outage-icon {
+    display: inline-flex;
+    flex: none;
+    color: var(--danger-text);
+}
+
+.outage-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    font-size: var(--fs-xs);
+    line-height: 1.35;
+}
+
+.outage-text strong {
+    font-size: var(--fs-s);
+    font-weight: 600;
+}
+
+.outage-text span {
+    color: var(--text-2);
 }
