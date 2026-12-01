@@ -61,6 +61,12 @@ export function installDebugHooks(getCtx) {
                       })
                   )
                 : null,
+            // _tick 节流后的 UI 驱动值：包络与说话判定——排查「环不亮 / 不灭」用
+            speak: hub
+                ? Object.fromEntries(
+                      [...hub.watchers.entries()].map(([k, w]) => [k, { env: w.env, speaking: w.speaking }])
+                  )
+                : null,
             tracks: hub
                 ? [...hub.players.entries()].map(([k, p]) => ({
                       peer: k,

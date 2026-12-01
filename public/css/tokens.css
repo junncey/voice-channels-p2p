@@ -5,6 +5,15 @@
    令牌 —— 组件样式里不得再出现主题覆盖块。
    ============================================================ */
 
+/* --lvl 由 channel.js 每 100ms 写入成员行（0..1 的说话包络）。注册为 number
+   后 CSS 才能在两次写入之间插值——.member 的 transition: --lvl 靠它生效，
+   未注册的自定义属性只能逐拍跳变。取值依据见 specs/ui-design-system.md「动效」 */
+@property --lvl {
+    syntax: '<number>';
+    inherits: true;
+    initial-value: 0;
+}
+
 :root {
     /* 排版：CSP 只允许同源字体且零构建 → 只用系统字体栈 */
     --font:

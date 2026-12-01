@@ -5,6 +5,38 @@
  * 要么走频道页面持有的专用 <audio> 元件。
  */
 
+/** 电平采样周期（ms）：UI 每 _tick 一次拿到新的包络值 */
+const LEVEL_TICK_MS = 100;
+
+/** 攻击/释放时间常数（秒）：上升快让亮起即时，下降慢让熄灭有拖尾 */
+export const LEVEL_ENV = Object.freeze({ attack: 0.03, release: 0.18 });
+
+/** 最后一次够响之后环还能亮多久（ms）——盖住音节与词间的气口。
+ *  采样是 100ms 一拍，200–300ms 的词间停顿会落 2–3 拍，所以必须 >300ms */
+export const SPEAK_HOLD_MS = 350;
+
+/**
+ * 非对称指数包络的一步：朝 target 逼近，上升用 attack、下降用 release。
+ * 瞬时 RMS 是 ~10ms 窗口、每 100ms 采样一次，音节之间天然跌到零——直接驱动
+ * UI 就会在气口处闪、在句末瞬间归零。analyser 的 smoothingTimeConstant 帮不上忙：
+ * 它只作用于频域 API，对这里用的 getFloatTimeDomainData 是空操作。
+ * 吃真实 dt 而非固定系数：后台标签把定时器拖慢时包络一步到位，而不是卡在旧值。
+ */
+export function stepLevelEnv(prev, target, dt, { attack, release } = LEVEL_ENV) {
+    const tau = target > prev ? attack : release;
+    return target + (prev - target) * Math.exp(-dt / tau);
+}
+
+/**
+ * 带迟滞与保持的说话判定一步。lastLoud 是最近一次「够响」的时刻（ms）：
+ * 高于 threshold 开口；迟滞区间 [threshold×0.55, threshold) 只续期不新开
+ * （阈值附近不闪）；此后 holdMs 内不熄灭。初始 lastLoud 为 -Infinity。
+ */
+export function stepSpeaking(level, { speaking, lastLoud }, now, threshold, holdMs = SPEAK_HOLD_MS) {
+    if (level > threshold || (speaking && level >= threshold * 0.55)) lastLoud = now;
+    return { speaking: now - lastLoud < holdMs, lastLoud };
+}
+
 export class AudioHub {
     /**
      * @param {object} [options]
@@ -25,6 +57,7 @@ export class AudioHub {
         /** 「一起听」共享：{ raw, src, gain }，混入麦克风限制器，或 null */
         this.share = null;
         this.timer = null;
+        this.lastTick = 0; // performance.now()，_tick 据此算真实拍距
     }
 
     async ensureContext() {
@@ -72,6 +105,8 @@ export class AudioHub {
             analyser,
             data: new Float32Array(analyser.fftSize), // 供 _tick 使用的时域样本
             speaking: false,
+            env: 0, // 攻击/释放包络值（回调里的 level）
+            lastLoud: -Infinity, // 最近一次「够响」的时刻（ms），stepSpeaking 的跨拍状态
             cb,
         });
         this._start();
@@ -309,7 +344,9 @@ export class AudioHub {
     }
 
     _start() {
-        if (!this.timer) this.timer = setInterval(() => this._tick(), 100);
+        if (this.timer) return;
+        this.lastTick = performance.now();
+        this.timer = setInterval(() => this._tick(), LEVEL_TICK_MS);
     }
 
     _stop() {
@@ -318,6 +355,10 @@ export class AudioHub {
     }
 
     _tick() {
+        const now = performance.now();
+        // 真实拍距（秒，上限 1s）：定时器被后台节流拖慢时包络一步到位，而不是卡在旧值
+        const dt = Math.min((now - this.lastTick) / 1000, 1);
+        this.lastTick = now;
         for (const watcher of this.watchers.values()) {
             // 浮点时域 RMS（一个普通电平表）：之前用的字节量化
             // 频域 bin 在语音阈值附近分辨率粗糙，
@@ -328,11 +369,13 @@ export class AudioHub {
             const level = Math.sqrt(sum / watcher.data.length);
             watcher.lastLevel = level;
 
-            // 加迟滞，避免圆环在阈值附近闪烁
-            if (!watcher.speaking && level > this.threshold) watcher.speaking = true;
-            else if (watcher.speaking && level < this.threshold * 0.55) watcher.speaking = false;
+            // 瞬时 RMS 先过包络、说话判定带保持——气口不闪、句末有拖尾（见 stepLevelEnv）
+            watcher.env = stepLevelEnv(watcher.env, level, dt);
+            const st = stepSpeaking(level, watcher, now, this.threshold);
+            watcher.speaking = st.speaking;
+            watcher.lastLoud = st.lastLoud;
 
-            if (watcher.cb) watcher.cb({ level, speaking: watcher.speaking });
+            if (watcher.cb) watcher.cb({ level: watcher.env, speaking: watcher.speaking, raw: level });
         }
     }
 

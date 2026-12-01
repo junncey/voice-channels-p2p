@@ -731,16 +731,19 @@ async function joinInner({ textOnly: asTextOnly }) {
 }
 
 function localLevelCb({ level, speaking }) {
-    const pct = `${Math.min(100, Math.round(level * 220))}%`;
+    // level 已是攻击/释放包络值（audio.js _tick）：上升即时、下降有拖尾
+    // 关麦 / PTT 未按住时条必须钉在 0：包络正在衰减，否则会把 voice.js 刚写的 0% 拉回去闪一下
+    const live = !$('#micBtn').classList.contains('muted');
+    const pct = `${(live ? Math.min(100, level * 220) : 0).toFixed(1)}%`;
     $('#micLevelBar').style.width = pct;
     $('#settingsMicBar').style.width = pct;
     // 自己的座位环与远端同一套 --lvl / speaking；关麦（含 PTT 未按住）时
     // 不亮 —— micBtn.muted 是 voice.js 维护的「未在发声」总状态
     const node = selfUuid ? $(`#memberList .member[data-id="${selfUuid}"]`) : null;
     if (!node) return;
-    const on = speaking && !$('#micBtn').classList.contains('muted');
-    node.classList.toggle('speaking', on);
-    node.style.setProperty('--lvl', on ? Math.min(1, level * 2.2).toFixed(3) : '0');
+    node.classList.toggle('speaking', speaking && live);
+    // 始终写包络值：熄灭时环随包络收缩、再由 opacity 淡出，而不是瞬间归零
+    node.style.setProperty('--lvl', (Math.min(1, level * 2.2) || 0).toFixed(3));
 }
 
 // ---------------------------------------------------------------------------
@@ -756,7 +759,7 @@ function meshHandlers() {
                     const node = $(`#memberList .member[data-id="${peerId}"]`);
                     if (!node) return;
                     node.classList.toggle('speaking', speaking);
-                    // 连续光环：头像辉光随音量呼吸
+                    // 环弧随包络值伸缩（level 已经过攻击/释放，见 audio.js）
                     node.style.setProperty('--lvl', (Math.min(1, level * 2.2) || 0).toFixed(3));
                 });
             }

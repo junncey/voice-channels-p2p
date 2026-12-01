@@ -182,7 +182,10 @@ body {
     column-gap: 12px;
     padding: 8px 10px 10px;
     border-radius: var(--r-ctl);
-    transition: background var(--speed) var(--ease);
+    /* --lvl 在 tokens.css 注册为 number，故可插值：两拍之间由浏览器线性衔接 */
+    transition:
+        background var(--speed) var(--ease),
+        --lvl 0.12s linear;
 }
 
 .member:hover,
@@ -190,7 +193,8 @@ body {
     background: var(--bg-2);
 }
 
-/* 说话电平条：贴行底边、不占布局，随 --lvl 伸缩 */
+/* 说话电平条：贴行底边、不占布局，随 --lvl 伸缩。
+   opacity 退出走基类（0.3s）、进入走 .speaking（0.25s）——熄灭要有拖尾 */
 .member::after {
     content: '';
     position: absolute;
@@ -201,11 +205,12 @@ body {
     border-radius: 1px;
     background: linear-gradient(90deg, var(--accent-ring) calc(var(--lvl) * 100%), var(--bg-3) 0);
     opacity: 0;
-    transition: opacity 0.25s var(--ease);
+    transition: opacity 0.3s var(--ease);
 }
 
 .member.speaking::after {
     opacity: 1;
+    transition: opacity 0.25s var(--ease);
 }
 
 /* 头像环：conic 弧随 --lvl 从 12 点顺时针点亮（members.js 给头像套了 .member-seat） */
@@ -226,7 +231,7 @@ body {
     border-radius: 50%;
     background: conic-gradient(var(--accent-ring) calc(var(--lvl) * 1turn), transparent 0);
     opacity: 0;
-    transition: opacity 0.15s var(--ease);
+    transition: opacity 0.25s var(--ease); /* 退出；进入见 .member.speaking 下的短过渡 */
 }
 
 .member.speaking .member-seat {
@@ -235,6 +240,7 @@ body {
 
 .member.speaking .member-seat::before {
     opacity: 1;
+    transition: opacity 0.15s var(--ease);
 }
 
 .member-avatar {
@@ -479,7 +485,7 @@ body {
     height: 100%;
     border-radius: 2px;
     background: var(--accent-ring);
-    transition: width 0.1s linear;
+    transition: width 0.12s linear;
 }
 
 .voice-btn {
