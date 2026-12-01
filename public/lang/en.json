@@ -315,7 +315,7 @@
     "channel.shareStartedApp": "Sharing an app's sound (only that app, no local double sound) — headphones recommended to avoid echo",
     "channel.shareEnded": "Stopped sharing sound",
     "channel.shareUnsupported": "This browser can't share sound — use Chrome or Edge",
-    "channel.shareNoAudio": "No audio captured: pick “Entire screen” with “Also share system audio”, or a tab with “Also share tab audio”",
+    "channel.shareNoAudio": "No audio captured: pick a tab with “Also share tab audio” (windows can't share sound)",
     "channel.shareVoiceNeeded": "Allow the microphone first to share sound",
     "channel.sharePipeline": "Audio pipeline not ready — try again in a moment",
     "channel.pttHold": "Hold to talk",

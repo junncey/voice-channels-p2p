@@ -6,10 +6,11 @@
  *
  * 两种来源：
  * 1. 浏览器标签页 —— getDisplayMedia 选「标签页」并勾选「分享标签
- *    页声音」（整屏+系统声音是兜底）。共享期间被分享标签页的本地
- *    播放被 Chrome 静音（suppressLocalAudioPlayback，采集照常）。
+ *    页声音」。选择器默认落在标签页面板、不提供「整个屏幕」（窗口面
+ *    板平台不允许隐藏）。共享期间被分享标签页在本地照常出声、采集
+ *    同时进行（suppressLocalAudioPlayback: false）。
  *    getDisplayMedia 强制要求的视频轨到手即停 —— 任何画面都不会
- *    离开浏览器。
+ *    离开浏览器。产品规则与选择器取舍见 specs/share-sound.md。
  * 2. 本机应用（桌面客户端/游戏）—— 直连 helper/app-audio-bridge 小
  *    工具（127.0.0.1:8790+，WASAPI 进程级回路采集，见
  *    docs/share-app-audio.md）：拉取 float32 流经 WebAudio 送进
@@ -84,7 +85,7 @@ export function createShareSound(deps) {
         return null;
     }
 
-    /** 来源 1：浏览器标签页（选择器里也可手动改选整屏+系统声音兜底）。 */
+    /** 来源 1：浏览器标签页（面板取舍见 specs/share-sound.md）。 */
     async function start() {
         if (!navigator.mediaDevices?.getDisplayMedia) {
             deps.toast(t('channel.shareUnsupported'), 'warn');
@@ -96,14 +97,19 @@ export function createShareSound(deps) {
         let capture;
         try {
             capture = await navigator.mediaDevices.getDisplayMedia({
-                video: true, // 纯音频的屏幕采集并不存在；视频轨在下方丢弃
-                // 共享期间 Chrome 只静音被分享标签页的「本地播放」、采集
-                // 照常——防止整页重音；停止共享后标签页自动恢复出声
-                audio: { suppressLocalAudioPlayback: true },
+                // 纯音频的屏幕采集并不存在；视频轨在下方丢弃。两个键只管
+                // 选择器面板：默认落在「标签页」、去掉「整个屏幕」（整屏+
+                // 系统声音这条路随之退役）。monitorTypeSurfaces 是
+                // Chrome/Edge 专用，其他浏览器忽略；「窗口」面板平台不允许
+                // 隐藏——选它拿不到声音，走下方提示
+                video: { displaySurface: 'browser', monitorTypeSurfaces: 'exclude' },
+                // false（平台默认，显式写出）：共享期间被分享标签页在本地
+                // 照常出声——分享者自己也要听得到，静音掉是故障不是防重音。
+                // 外放时麦克风回采的同一份声音交给 AEC
+                audio: { suppressLocalAudioPlayback: false },
                 // 让本标签页不出现在选择器里：采集它会把这里正在
                 // 播放的远端声音原样回灌给所有人（回声）
                 selfBrowserSurface: 'exclude',
-                systemAudio: 'include',
                 surfaceSwitching: 'include',
             });
         } catch {
