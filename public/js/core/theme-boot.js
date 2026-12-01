@@ -39,7 +39,9 @@
      * 照常工作。策略在 /sw.js。 */
     if ('serviceWorker' in navigator) {
         window.addEventListener('load', function () {
-            navigator.serviceWorker.register('/sw.js').catch(function (e) {
+            // updateViaCache:'none'——sw.js 的更新检查直接回源。它本身也是
+            // 走 5 分钟缓存的静态文件，不绕开的话新 SW 最迟 5 分钟后才接管
+            navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).catch(function (e) {
                 /* 不支持/被拦截——普通 HTTP 路径不受影响 */
             });
         });

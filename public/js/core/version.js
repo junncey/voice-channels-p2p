@@ -112,10 +112,12 @@ function showUpdateBar(build) {
  * 先广播刷新意图，让它们解除拦截；监听器同步执行，
  * 赶在 beforeunload 之前。
  *
- * 刷新前还要先清空 SW 的静态缓存：不清的话 stale-while-revalidate
- * 会在这一次刷新中继续端出旧的 js/css
- * （后台再验证只会在下一次刷新时生效），
- * 「立即刷新」就变成了要刷两次的事。
+ * 横条只管「部署时页面正开着」这一种情况；部署之后新打开的页面
+ * 由 sw.js 按 build 分桶保证 HTML 与 js/css 同版（specs/static-freshness.md）。
+ *
+ * 刷新前仍先清空 SW 的静态缓存：这是兜底而非依赖——随后的导航本身
+ * 就会按新 HTML 的 build 切桶，但万一那次导航没经过 SW（或被 HTTP
+ * 缓存端回了旧页面），不让 stale-while-revalidate 再端出旧的 js/css。
  */
 function reloadNow() {
     window.dispatchEvent(new Event('vc:unload-intent'));
