@@ -48,7 +48,7 @@ export const api = {
         request('/api/host/login', { method: 'POST', body: { channelId, username, password } }),
 
     /* 管理员 */
-    adminLogin: (password) => request('/api/admin/login', { method: 'POST', body: { password } }),
+    adminLogin: (username, password) => request('/api/admin/login', { method: 'POST', body: { username, password } }),
     adminChannels: () => request('/api/admin/channels', { admin: true }),
     adminUpdateSettings: (body) => request('/api/admin/settings', { method: 'PUT', body, admin: true }),
     adminCreateChannel: (body) => request('/api/admin/channels', { method: 'POST', body, admin: true }),

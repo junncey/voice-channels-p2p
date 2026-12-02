@@ -35,7 +35,7 @@ function bindUi() {
         event.preventDefault();
         $('#loginError').textContent = '';
         try {
-            const { token } = await api.adminLogin($('#adminPass').value);
+            const { token } = await api.adminLogin($('#adminUser').value.trim(), $('#adminPass').value);
             setAdminToken(token);
             showConsole();
         } catch {
@@ -115,7 +115,7 @@ function bindUi() {
 function showLogin() {
     $('#loginView').classList.remove('hidden');
     $('#consoleView').classList.add('hidden');
-    $('#adminPass').focus();
+    $('#adminUser').focus();
 }
 
 function showConsole() {

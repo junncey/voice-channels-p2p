@@ -4,6 +4,7 @@
 所有 /api/admin/* 与 /api/host/*（含 host 登录与聊天导出）都在这里：
 在 CHANNEL_ADMIN_PASSWORD 与 CHANNEL_ADMIN_JWT_SECRET 两者都配置之前，
 后台完全禁用——每条路由一律 404。
+后台登录校验用户名 + 密码（规则见 specs/admin-login.md）。
 定时滚动备份在 scheduledBackup.js（其载荷收集也供这里的下载端点
 复用）。JWT 签发/校验与登录限流器由 server.js（装配点）注入。
 */
@@ -20,6 +21,10 @@ const { createTarIterator } = require('./backup');
 const { applyBackupArchive, RestoreError } = require('./restore');
 const { sanitizeExceptSecrets, sanitizeChannelPayload, hostTokenValidFor } = require('./payload');
 const { BACKUP_INTERVAL_HOURS, BACKUP_KEEP } = require('./scheduledBackup');
+
+// 后台登录用户名的长度上限（与登录表单的 maxlength 一致）
+const ADMIN_USERNAME_MAX = 64;
+const ADMIN_USERNAME_DEFAULT = 'admin';
 
 function registerAdminApi(
     app,
@@ -52,6 +57,10 @@ function registerAdminApi(
         releaseRoomEntry,
         broadcastRemovePeer,
     } = rooms;
+
+    // 后台登录期望的用户名：未配置、或早于该键的旧 config.js
+    // 缺这个字段时回落 admin
+    const adminUsername = String(channelsCfg.adminUsername || ADMIN_USERNAME_DEFAULT).trim() || ADMIN_USERNAME_DEFAULT;
 
     // host 登录 -> JWT，作为加入频道 socket 房间时的 peer_token
     app.post('/api/host/login', loginLimiter, async (req, res) => {
@@ -98,17 +107,22 @@ function registerAdminApi(
 
     app.post('/api/admin/login', loginLimiter, (req, res) => {
         if (!consoleEnabled) return res.status(404).json({ error: 'Not found' });
-        // 与 env secret 原文比对——绝不清洗（含标记字符的 env 密码
-        // 在此修复之前根本无法登录）
-        const { password } = req.body || {};
-        if (!password || typeof password !== 'string') {
-            return res.status(400).json({ error: 'Missing password' });
+        // 与 env 值原文比对——绝不清洗（含标记字符的 env 密码
+        // 在此修复之前根本无法登录）；用户名同理，只剔首尾空白
+        const { username, password } = req.body || {};
+        if (!username || typeof username !== 'string' || !password || typeof password !== 'string') {
+            return res.status(400).json({ error: 'Missing username or password' });
         }
-        if (!safeEqualStrings(password, channelsCfg.adminPassword)) {
-            log.warn('Admin login failed', { ip: getIP(req) });
+        // 两项都比完再判定：不因用户名先错而提前返回，
+        // 响应时间不泄露用户名是否命中
+        const name = username.trim();
+        const userOk = name.length <= ADMIN_USERNAME_MAX && safeEqualStrings(name, adminUsername);
+        const passOk = safeEqualStrings(password, channelsCfg.adminPassword);
+        if (!userOk || !passOk) {
+            log.warn('Admin login failed', { ip: getIP(req), username: name.slice(0, ADMIN_USERNAME_MAX) });
             return res.status(401).json({ error: 'unauthorized' });
         }
-        log.info('Admin login ok', { ip: getIP(req) });
+        log.info('Admin login ok', { ip: getIP(req), username: adminUsername });
         res.json({ token: signConsoleToken({ role: 'admin' }) });
     });
 

@@ -55,7 +55,7 @@ npm install
 npm start                  # http://localhost:3000
 ```
 
-1. 打开 `http://localhost:3000/admin`，用 `CHANNEL_ADMIN_PASSWORD` 登录
+1. 打开 `http://localhost:3000/admin`，用 `CHANNEL_ADMIN_USERNAME`（默认 `admin`）+ `CHANNEL_ADMIN_PASSWORD` 登录
 2. 新建频道：填写名称、人数上限（语音 mesh 建议 ≤ 8）、主持人账号密码；频道 ID 可留空自动生成（也可自定义链接后缀）
 3. 公开频道显示在首页；隐藏频道仅限通过 `/c/<id>` 链接访问
 4. 主持人在频道页点「主持人登录」输入账号密码获得主持人权限
@@ -64,6 +64,7 @@ npm start                  # http://localhost:3000
 
 | 变量                        | 说明                                                            | 默认    |
 | --------------------------- | --------------------------------------------------------------- | ------- |
+| `CHANNEL_ADMIN_USERNAME`    | 管理后台登录用户名（与密码成对校验）                            | `admin` |
 | `CHANNEL_ADMIN_PASSWORD`    | 管理后台登录密码（_*留空则 /admin 与 /api/admin/* 全部 404_*）  | 空      |
 | `CHANNEL_ADMIN_JWT_SECRET`  | 管理/主持人 JWT 签名密钥（留空则后台禁用）                      | 空      |
 | `CHANNEL_ADMIN_JWT_EXP`     | 令牌有效期                                                      | `24h`   |

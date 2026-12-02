@@ -38,7 +38,19 @@
                     <h2 data-i18n="admin.loginTitle">管理员登录</h2>
                     <form id="loginForm">
                         <div class="field">
-                            <label for="adminPass" data-i18n="admin.password">管理密码</label>
+                            <label for="adminUser" data-i18n="admin.username">用户名</label>
+                            <input
+                                id="adminUser"
+                                class="input"
+                                type="text"
+                                maxlength="64"
+                                autocomplete="username"
+                                autocapitalize="off"
+                                spellcheck="false"
+                            />
+                        </div>
+                        <div class="field">
+                            <label for="adminPass" data-i18n="admin.password">密码</label>
                             <input
                                 id="adminPass"
                                 class="input"

@@ -164,10 +164,14 @@ describe('test-server (signaling integration)', function () {
                 await wait(100);
             }
         }
+        // 后台登录要用户名 + 密码成对（specs/admin-login.md）；本套件
+        // 不设 CHANNEL_ADMIN_USERNAME，走默认的 admin——自定义用户名
+        // 与各种失败路径由 test-admin-login.js 覆盖（那边是独立实例，
+        // 不占这里按 IP 计数的登录限流额度）
         const res = await fetch(URL + '/api/admin/login', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ password: process.env.CHANNEL_ADMIN_PASSWORD }),
+            body: JSON.stringify({ username: 'admin', password: process.env.CHANNEL_ADMIN_PASSWORD }),
         });
         const data = await res.json();
         adminToken = data.token;

@@ -103,6 +103,9 @@ module.exports = {
     // Docker 运行时把 channels.json 挂载为 volume，
     // 注册表才能在重启后存活。
     channels: {
+        // 后台登录的用户名（与密码成对校验，见 specs/admin-login.md）；
+        // 留空回落 admin
+        adminUsername: (process.env.CHANNEL_ADMIN_USERNAME || 'admin').trim() || 'admin',
         adminPassword: process.env.CHANNEL_ADMIN_PASSWORD || '',
         adminJwtSecret: process.env.CHANNEL_ADMIN_JWT_SECRET || '',
         adminJwtExp: process.env.CHANNEL_ADMIN_JWT_EXP || '24h',
