@@ -1061,4 +1061,26 @@ describe('test-server (signaling integration)', function () {
             s.connected.should.be.true();
         });
     });
+
+    describe('9. avatar broadcast rate (specs/signaling-flood-guards.md)', () => {
+        it('should relay at most ten avatars per socket and window', async () => {
+            const room = freshRoom('avcap');
+            const a = track(connect());
+            const b = track(connect());
+            a.emit('join', joinPayload(room, crypto.randomUUID(), 'avatar-flood'));
+            b.emit('join', joinPayload(room, crypto.randomUUID(), 'watcher'));
+            await Promise.all([once(a, 'serverInfo'), once(b, 'serverInfo')]);
+
+            const avatar = (n) => 'data:image/png;base64,' + String(n).padStart(4, '0') + 'A'.repeat(64);
+            const received = [];
+            b.on('peerAvatar', (cfg) => received.push(cfg.avatar));
+
+            for (let i = 0; i < 11; i++) a.emit('peerAvatar', { room_id: room, avatar: avatar(i) });
+            await wait(400);
+
+            // 第 11 次落在冷却内：不重播，成员状态停在第十次的头像
+            received.should.have.length(10);
+            received[9].should.equal(avatar(9));
+        });
+    });
 });

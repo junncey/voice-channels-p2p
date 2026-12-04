@@ -14,6 +14,7 @@ const Validate = require('./validate');
 const limits = require('./limits');
 const { sanitizeExceptSecrets, isImageDataUrl, toJson } = require('./payload');
 const { createJoinFlow } = require('./joinFlow');
+const { makeRateGuard } = require('./chatGateway');
 
 // 信令中转节流：relaySDP/relayICE 只做成员资格校验，恶意/失控
 // 客户端可以向房间内每个成员洪水转发并被原样放大。正常打洞
@@ -28,6 +29,11 @@ const RELAY_MAX_EVENTS = 2000; // 基本预算：默认 8 人频道校准的历�
 // 每对端的系数：一次完整协商 ≈ 2 SDP + 10-15 ICE 候选，恢复
 // 梯子重跑 3 轮 + relay 升级重试 ≈ 85，翻倍留余量
 const RELAY_EVENTS_PER_PEER = 200;
+// 自定义头像的冷却：96KB 载荷向房间内每个成员原样重播，是成员事件里
+// 最大的放大面。正常客户端只在加入时与更换头像时各发一次——
+// 这个额度只拦脚本化洪泛（specs/signaling-flood-guards.md）
+const AVATAR_MAX_EVENTS = 10;
+const AVATAR_WINDOW_MS = 10 * 1000;
 
 /** 该 socket 的中转预算：基本值与「所在最大频道的容量 × 每对端
  *  事件量」取大（relay 只能发往共享房间的成员，成员上限就是
@@ -108,6 +114,8 @@ function registerSignaling(
         trustProxy,
     }
 ) {
+    const isAvatarFlooded = makeRateGuard({ max: AVATAR_MAX_EVENTS, windowMs: AVATAR_WINDOW_MS });
+
     const {
         channels,
         sockets,
@@ -167,6 +175,7 @@ function registerSignaling(
             }
             log.debug('[' + socket.id + '] disconnected', { reason });
             delete sockets[socket.id];
+            isAvatarFlooded.forget(socket.id);
             chatGateway.onDisconnect(socket);
         });
 
@@ -393,6 +402,11 @@ function registerSignaling(
         socket.on('peerAvatar', async (cfg) => {
             const ctx = roomSender(socket, cfg, { sanitize: false }); // data URL 绝不过 checkXSS
             if (!ctx) return;
+            if (isAvatarFlooded(socket.id)) {
+                // 不写成员状态、不重播、不断开（装饰性数据，载荷有上界）
+                log.debug('[' + socket.id + '] peer avatar dropped: flood guard', { room_id: ctx.config.room_id });
+                return;
+            }
             const { config, senderUuid } = ctx;
             const { room_id, avatar } = config;
 
