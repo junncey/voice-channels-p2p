@@ -57,18 +57,27 @@ const GHOST_MS = Number(process.env.GHOST_GRACE_MS);
 const backupDir = path.join(os.tmpdir(), `vc-server-test-${Date.now()}`);
 const hadChannelsFile = fs.existsSync(CHANNELS_FILE);
 const hadChatDir = fs.existsSync(CHAT_DIR);
-// 已存在的注册表 sidecar 文件属于用户——after() 钩子只能删除本套件
-// 自己产出的那些（旧清理逻辑曾在主文件缺席时误删一个预先存在的
-// channels.json.bak）
+// 已存在的注册表 sidecar 文件属于用户，有两重风险：被清理逻辑误删
+// （旧逻辑曾在主文件缺席时删掉一个预先存在的 channels.json.bak），
+// 以及被测试实例的 save() 改写——每写一次注册表它都会重写 .bak，
+// 旧逻辑只防删除不防改写，跑完一轮用户的 .bak 就变成了测试夹具。
+// 所以原文先备份、结束时原样写回；套件自己新产出的才删。
 const REGISTRY_SIDEcars = ['.bak', '.corrupt', '.tmp'];
-const preexistingSidecars = new Set(
-    REGISTRY_SIDEcars.filter((suffix) => fs.existsSync(CHANNELS_FILE + suffix)).map((suffix) => CHANNELS_FILE + suffix)
-);
+/** 用户原有 sidecar：文件路径 -> backupDir 里的副本路径 */
+const preexistingSidecars = new Map();
 
 // 在服务器自动创建之前先备份
 fs.mkdirSync(backupDir, { recursive: true });
 if (hadChannelsFile) fs.copyFileSync(CHANNELS_FILE, path.join(backupDir, 'channels.json'));
 if (hadChatDir) fs.cpSync(CHAT_DIR, path.join(backupDir, 'chat_history'), { recursive: true });
+for (const suffix of REGISTRY_SIDEcars) {
+    const file = CHANNELS_FILE + suffix;
+    if (fs.existsSync(file)) {
+        const copy = path.join(backupDir, `channels.json${suffix}`);
+        fs.copyFileSync(file, copy);
+        preexistingSidecars.set(file, copy);
+    }
+}
 
 /**
  * 把用户的数据文件原样归还。幂等：正常运行时经 after() 调用，
@@ -82,10 +91,10 @@ function restoreUserData() {
     userDataRestored = true;
     if (hadChannelsFile) fs.copyFileSync(path.join(backupDir, 'channels.json'), CHANNELS_FILE);
     else if (fs.existsSync(CHANNELS_FILE)) fs.unlinkSync(CHANNELS_FILE);
-    // sidecar：只删 TEST 自己创建的，绝不碰用户的文件
     for (const suffix of REGISTRY_SIDEcars) {
         const file = CHANNELS_FILE + suffix;
-        if (!preexistingSidecars.has(file) && fs.existsSync(file)) fs.unlinkSync(file);
+        if (preexistingSidecars.has(file)) fs.copyFileSync(preexistingSidecars.get(file), file);
+        else if (fs.existsSync(file)) fs.unlinkSync(file);
     }
     if (hadChatDir) {
         fs.rmSync(CHAT_DIR, { recursive: true, force: true });
