@@ -175,7 +175,7 @@
 
         <!-- 新建/编辑弹窗 -->
         <div id="editorModal" class="overlay hidden">
-            <div class="modal editor-modal">
+            <div class="modal editor-modal" role="dialog" aria-modal="true" aria-labelledby="editorTitle">
                 <h2 id="editorTitle" data-i18n="admin.newChannel">新建频道</h2>
                 <form id="editorForm">
                     <div class="field" id="idField">
@@ -258,8 +258,8 @@
 
         <!-- 服务器设置弹窗（临时房间 + 聊天记录） -->
         <div id="settingsModal" class="overlay hidden">
-            <div class="modal editor-modal">
-                <h2 data-i18n="admin.serverSettings">服务器设置</h2>
+            <div class="modal editor-modal" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+                <h2 id="settingsModalTitle" data-i18n="admin.serverSettings">服务器设置</h2>
                 <form id="settingsForm">
                     <div class="field check-field">
                         <label>
@@ -358,8 +358,8 @@
 
         <!-- 删除确认 -->
         <div id="confirmModal" class="overlay hidden">
-            <div class="modal">
-                <h2 data-i18n="admin.deleteTitle">删除频道</h2>
+            <div class="modal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+                <h2 id="confirmTitle" data-i18n="admin.deleteTitle">删除频道</h2>
                 <p id="confirmText" class="confirm-text"></p>
                 <div class="modal-actions">
                     <button id="confirmCancel" class="btn ghost" data-i18n="admin.cancel">取消</button>
@@ -370,8 +370,8 @@
 
         <!-- 统计面板 -->
         <div id="statsModal" class="overlay hidden">
-            <div class="modal stats-modal">
-                <h2 data-i18n="admin.stats">统计</h2>
+            <div class="modal stats-modal" role="dialog" aria-modal="true" aria-labelledby="statsTitle">
+                <h2 id="statsTitle" data-i18n="admin.stats">统计</h2>
                 <div id="statsBody" class="stats-body">…</div>
                 <div class="modal-actions">
                     <button id="statsCloseBtn" class="btn primary" data-i18n="settings.done">完成</button>
@@ -381,8 +381,8 @@
 
         <!-- 审计日志 -->
         <div id="auditModal" class="overlay hidden">
-            <div class="modal audit-modal">
-                <h2 data-i18n="admin.audit">审计日志</h2>
+            <div class="modal audit-modal" role="dialog" aria-modal="true" aria-labelledby="auditTitle">
+                <h2 id="auditTitle" data-i18n="admin.audit">审计日志</h2>
                 <div id="auditBody" class="audit-body">…</div>
                 <div class="modal-actions">
                     <button id="auditRefreshBtn" class="btn ghost" data-i18n="admin.auditRefresh">刷新</button>
@@ -393,8 +393,8 @@
 
         <!-- 恢复确认（复用删除确认的样式但文案不同） -->
         <div id="restoreModal" class="overlay hidden">
-            <div class="modal">
-                <h2 data-i18n="admin.restore">恢复备份</h2>
+            <div class="modal" role="dialog" aria-modal="true" aria-labelledby="restoreTitle">
+                <h2 id="restoreTitle" data-i18n="admin.restore">恢复备份</h2>
                 <p id="restoreText" class="confirm-text" data-i18n="admin.restoreConfirm"></p>
                 <div class="modal-actions">
                     <button id="restoreCancel" class="btn ghost" data-i18n="admin.cancel">取消</button>
@@ -403,7 +403,7 @@
             </div>
         </div>
 
-        <div id="toasts" class="toasts"></div>
+        <div id="toasts" class="toasts" role="status" aria-live="polite"></div>
         <script type="module" src="/js/pages/admin.js"></script>
     </body>
 </html>

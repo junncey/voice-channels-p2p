@@ -8,6 +8,7 @@ import { api } from '/js/core/api.js';
 import { initI18n, t, getLang, setLang } from '/js/core/i18n.js';
 import { getThemePref, setThemePref } from '/js/core/theme.js';
 import { initVersionCheck } from '/js/core/version.js';
+import { openOverlay, closeOverlay, bindOverlayKeys } from '/js/core/overlay.js';
 import { $, el, toast } from '/js/core/utils.js';
 
 const POLL_MS = 15000;
@@ -43,6 +44,8 @@ boot();
 async function boot() {
     await initI18n();
     initVersionCheck();
+    // 「清除本机数据」弹窗的 Esc 关闭 / Tab 循环
+    bindOverlayKeys();
     bindThemeToggle();
     bindLangSwitch();
     bindClearData();
@@ -143,7 +146,12 @@ async function load() {
         $('#statusHint').textContent = '';
         // 管理员已关闭临时房间 —— 隐藏生成入口
         $('#createTempBtn').classList.toggle('hidden', settings?.tempRooms === false);
-        cache = Array.isArray(channels) ? channels : [];
+        const next = Array.isArray(channels) ? channels : [];
+        // 轮询结果与上次相同就不重绘：replaceChildren 会周期性地摧毁
+        // 落在卡片上的键盘焦点。首次拿到数据必须渲染——空态与在线概况靠它落位
+        if (loaded && JSON.stringify(next) === JSON.stringify(cache)) return;
+        loaded = true;
+        cache = next;
         render();
     } catch {
         $('#statusHint').textContent = t('index.loadError');
@@ -151,6 +159,7 @@ async function load() {
 }
 
 let cache = [];
+let loaded = false;
 
 function matches(channel) {
     if (!searchQuery) return true;
@@ -164,10 +173,11 @@ function matches(channel) {
 function render() {
     const grid = $('#channelGrid');
     const shown = cache.filter(matches);
-    grid.replaceChildren(...shown.map(renderCard));
+    const favs = loadFavorites(); // 每次渲染读一次，不再逐卡片解析 localStorage
+    grid.replaceChildren(...shown.map((channel) => renderCard(channel, favs)));
     $('#emptyState').classList.toggle('hidden', cache.length > 0);
 
-    renderGroupRow($('#favRow'), $('#favGrid'), loadFavorites());
+    renderGroupRow($('#favRow'), $('#favGrid'), favs);
     renderLiveSummary();
 }
 
@@ -190,15 +200,16 @@ function renderGroupRow(row, grid, ids) {
         .filter(Boolean)
         .filter(matches);
     row.classList.toggle('hidden', cards.length === 0);
-    grid.replaceChildren(...cards.map((channel) => renderCard(channel)));
+    grid.replaceChildren(...cards.map((channel) => renderCard(channel, ids)));
 }
 
 // ----- 清除本地用户数据（仅昵称，或昵称 + 全部设置） -----
 
 function bindClearData() {
     const modal = $('#clearModal');
-    const close = () => modal.classList.add('hidden');
-    $('#clearDataBtn').addEventListener('click', () => modal.classList.remove('hidden'));
+    const close = () => closeOverlay(modal);
+    // 焦点落在「仅清除用户名」上——最轻的选项排在最前
+    $('#clearDataBtn').addEventListener('click', () => openOverlay(modal, { onClose: close }));
     $('#clearCancelBtn').addEventListener('click', close);
     modal.addEventListener('click', (event) => {
         if (event.target === modal) close();
@@ -222,9 +233,9 @@ function bindClearData() {
     });
 }
 
-function renderCard(channel) {
+/** 频道卡片；`favs` 是本次渲染已解析的收藏 ID 列表。 */
+function renderCard(channel, favs) {
     const busy = channel.online >= channel.maxParticipants;
-    const favs = loadFavorites();
     const fav = favs.includes(channel.id);
     // 有人的行点亮在线数字（满员时不点）
     const lit = channel.online > 0 && !busy;

@@ -19,7 +19,7 @@
     <body>
         <header class="channel-header">
             <div class="channel-id">
-                <button id="backBtn" class="icon-btn" data-i18n-title="notFound.home" aria-label="home">
+                <button id="backBtn" class="icon-btn" data-i18n-title="notFound.home" data-i18n-aria="notFound.home">
                     <svg
                         viewBox="0 0 24 24"
                         width="20"
@@ -124,7 +124,7 @@
                                 id="shareSoundBtn"
                                 class="btn ghost voice-icon-btn"
                                 data-i18n-title="channel.shareSound"
-                                aria-label="share sound"
+                                data-i18n-aria="channel.shareSound"
                                 aria-haspopup="true"
                             >
                                 <svg
@@ -148,7 +148,7 @@
                             id="deafenBtn"
                             class="btn ghost voice-icon-btn"
                             data-i18n-title="channel.deafen"
-                            aria-label="deafen"
+                            data-i18n-aria="channel.deafen"
                         >
                             <svg
                                 id="deafenIcon"
@@ -171,7 +171,7 @@
                             id="settingsBtn"
                             class="btn ghost voice-icon-btn"
                             data-i18n-title="settings.title"
-                            aria-label="audio settings"
+                            data-i18n-aria="settings.title"
                         >
                             <svg
                                 viewBox="0 0 24 24"
@@ -213,7 +213,7 @@
                             id="chatSearchBtn"
                             class="icon-btn chat-search-btn"
                             data-i18n-title="channel.search"
-                            aria-label="search messages"
+                            data-i18n-aria="channel.search"
                         >
                             <svg
                                 viewBox="0 0 24 24"
@@ -267,7 +267,7 @@
                                 id="emojiBtn"
                                 class="icon-btn chat-image-btn"
                                 data-i18n-title="channel.emoji"
-                                aria-label="emoji"
+                                data-i18n-aria="channel.emoji"
                             >
                                 <svg
                                     viewBox="0 0 24 24"
@@ -290,7 +290,7 @@
                                 id="imageBtn"
                                 class="icon-btn chat-image-btn"
                                 data-i18n-title="chat.sendImage"
-                                aria-label="send image"
+                                data-i18n-aria="chat.sendImageShort"
                             >
                                 <svg
                                     viewBox="0 0 24 24"
@@ -411,8 +411,8 @@
 
         <!-- 主持人登录弹窗 -->
         <div id="hostModal" class="overlay hidden">
-            <div class="modal">
-                <h2 data-i18n="channel.hostLoginTitle">主持人登录</h2>
+            <div class="modal" role="dialog" aria-modal="true" aria-labelledby="hostModalTitle">
+                <h2 id="hostModalTitle" data-i18n="channel.hostLoginTitle">主持人登录</h2>
                 <form id="hostLoginForm">
                     <div class="field">
                         <label for="hostUser" data-i18n="channel.hostUsername">主持人账号</label>
@@ -443,8 +443,8 @@
 
         <!-- 主持人重命名成员弹窗 -->
         <div id="renameModal" class="overlay hidden">
-            <div class="modal">
-                <h2 data-i18n="channel.renameTitle">修改昵称</h2>
+            <div class="modal" role="dialog" aria-modal="true" aria-labelledby="renameModalTitle">
+                <h2 id="renameModalTitle" data-i18n="channel.renameTitle">修改昵称</h2>
                 <form id="renameForm">
                     <div class="field">
                         <label for="renameInput" data-i18n="channel.renameLabel">新昵称</label>
@@ -463,8 +463,8 @@
 
         <!-- 设置弹窗 -->
         <div id="settingsModal" class="overlay hidden">
-            <div class="modal settings-modal">
-                <h2 data-i18n="settings.title">设置</h2>
+            <div class="modal settings-modal" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+                <h2 id="settingsModalTitle" data-i18n="settings.title">设置</h2>
                 <div class="settings-body">
                     <section class="settings-section">
                         <h3 data-i18n="settings.profile">个人资料</h3>
@@ -669,7 +669,7 @@
             <button id="outageActionBtn" class="btn primary sm"></button>
         </div>
 
-        <div id="toasts" class="toasts"></div>
+        <div id="toasts" class="toasts" role="status" aria-live="polite"></div>
 
         <script src="/socket.io/socket.io.js"></script>
         <script type="module" src="/js/pages/channel.js"></script>

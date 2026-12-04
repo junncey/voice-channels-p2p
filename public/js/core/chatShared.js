@@ -102,35 +102,55 @@ export function createTextRenderers({ getNames, getMe, editedText }) {
 /**
  * 图片灯箱（点击图片全尺寸查看）：点背景或 Esc 关闭，
  * 顶栏带下载按钮。src 必须是已校验过的 data URL。
+ * 按对话框对待：打开时焦点落在下载按钮上，Tab 留在灯箱里，
+ * 关闭后焦点归还打开它的图片。
  */
 export function createLightbox(downloadText) {
     let node = null;
+    let trigger = null;
 
-    const onEsc = (event) => {
-        if (event.key === 'Escape') close();
+    const onKey = (event) => {
+        if (event.key === 'Escape') {
+            event.preventDefault();
+            close();
+        } else if (event.key === 'Tab') {
+            // 下载按钮是灯箱里唯一的可聚焦控件
+            event.preventDefault();
+            node?.querySelector('.lightbox-bar a')?.focus();
+        }
     };
 
     function open(src, alt) {
         close();
+        trigger = document.activeElement;
         const img = el('img', { alt });
         img.src = src;
         const download = el('a', { class: 'btn ghost sm', download: alt || 'image', href: src, text: downloadText });
         download.setAttribute('download', alt || 'image');
         node = el(
             'div',
-            { class: 'lightbox', onclick: () => close() },
+            {
+                class: 'lightbox',
+                role: 'dialog',
+                'aria-modal': 'true',
+                'aria-label': alt || downloadText,
+                onclick: () => close(),
+            },
             el('div', { class: 'lightbox-bar', onclick: (e) => e.stopPropagation() }, download),
             img
         );
         document.body.append(node);
-        document.addEventListener('keydown', onEsc);
+        download.focus();
+        document.addEventListener('keydown', onKey);
     }
 
     function close() {
         if (!node) return;
-        document.removeEventListener('keydown', onEsc);
+        document.removeEventListener('keydown', onKey);
         node.remove();
         node = null;
+        if (trigger && trigger.isConnected) trigger.focus?.();
+        trigger = null;
     }
 
     return { open, close };

@@ -4,7 +4,8 @@
  *   await initI18n();
  *   t('channel.micOn')                     -> 麦克风已开启
  *   t('index.online', { n: 3 })             -> 3 人在线
- * 静态 DOM 翻译经 data-i18n / data-i18n-ph（placeholder）属性完成。
+ * 静态 DOM 翻译经 data-i18n / data-i18n-ph（placeholder）/ data-i18n-title /
+ * data-i18n-aria（图标按钮的无障碍名）属性完成。
  */
 
 const DEFAULT_LANG = 'zh';
@@ -76,5 +77,8 @@ export function applyStaticTranslations(root = document) {
     });
     root.querySelectorAll('[data-i18n-title]').forEach((node) => {
         node.setAttribute('title', t(node.dataset.i18nTitle));
+    });
+    root.querySelectorAll('[data-i18n-aria]').forEach((node) => {
+        node.setAttribute('aria-label', t(node.dataset.i18nAria));
     });
 }

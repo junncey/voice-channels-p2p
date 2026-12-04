@@ -5,14 +5,17 @@
 import { api, getAdminToken, setAdminToken } from '/js/core/api.js';
 import { initI18n, t } from '/js/core/i18n.js';
 import { initVersionCheck } from '/js/core/version.js';
+import { openOverlay, closeOverlay, bindOverlayKeys } from '/js/core/overlay.js';
 import { $, el, formatDate, toast } from '/js/core/utils.js';
 
 const POLL_MS = 10000;
 
 let channels = [];
 let temps = [];
+let rendered = false; // 表格是否已有内容——首次拿到数据前不能跳过渲染
 let editingId = null; // null = 新建
 let pendingDelete = null;
+let pendingRestoreFile = null; // 已选、等待确认的 tar.gz（确认框打开期间）
 let settingsSaving = false; // 保存进行中时，避免轮询回填覆盖表单开关
 const expandedRooms = new Set(); // 成员列表子行处于展开状态的频道 ID
 
@@ -21,6 +24,8 @@ boot();
 async function boot() {
     await initI18n();
     initVersionCheck();
+    // 模态的 Esc 关闭 / Tab 循环（六个弹窗共用）
+    bindOverlayKeys();
     bindUi();
 
     if (getAdminToken()) {
@@ -54,7 +59,7 @@ function bindUi() {
     $('#addHostBtn').addEventListener('click', () => addHostRow('', ''));
 
     $('#tempSettingsBtn').addEventListener('click', openSettings);
-    $('#settingsCancel').addEventListener('click', () => $('#settingsModal').classList.add('hidden'));
+    $('#settingsCancel').addEventListener('click', closeSettings);
     $('#settingsForm').addEventListener('submit', onSettingsSubmit);
 
     $('#backupBtn').addEventListener('click', async () => {
@@ -67,29 +72,30 @@ function bindUi() {
     });
 
     $('#statsBtn').addEventListener('click', openStats);
-    $('#statsCloseBtn').addEventListener('click', () => $('#statsModal').classList.add('hidden'));
-    $('#auditBtn').addEventListener('click', () => openAudit());
+    $('#statsCloseBtn').addEventListener('click', closeStats);
+    $('#auditBtn').addEventListener('click', openAudit);
     $('#auditRefreshBtn').addEventListener('click', () => openAudit());
-    $('#auditCloseBtn').addEventListener('click', () => $('#auditModal').classList.add('hidden'));
+    $('#auditCloseBtn').addEventListener('click', closeAudit);
 
     // 恢复：选择 tar.gz → 确认 → 上传（全量状态替换）
-    let pendingRestoreFile = null;
     $('#restoreBtn').addEventListener('click', () => $('#restoreFileInput').click());
     $('#restoreFileInput').addEventListener('change', (event) => {
         const file = event.target.files?.[0];
         event.target.value = ''; // 允许再次选择同一个文件
         if (!file) return;
         pendingRestoreFile = file;
-        $('#restoreModal').classList.remove('hidden');
+        // 经文件选择器打开时没有活动元素可记——显式把焦点归还给入口按钮
+        openOverlay($('#restoreModal'), {
+            focus: $('#restoreCancel'),
+            trigger: $('#restoreBtn'),
+            onClose: cancelRestore,
+        });
     });
-    $('#restoreCancel').addEventListener('click', () => {
-        pendingRestoreFile = null;
-        $('#restoreModal').classList.add('hidden');
-    });
+    $('#restoreCancel').addEventListener('click', cancelRestore);
     $('#restoreOk').addEventListener('click', async () => {
         const file = pendingRestoreFile;
         pendingRestoreFile = null;
-        $('#restoreModal').classList.add('hidden');
+        closeOverlay($('#restoreModal'));
         if (!file) return;
         toast(t('admin.restoring'));
         try {
@@ -101,11 +107,32 @@ function bindUi() {
         }
     });
 
-    $('#confirmCancel').addEventListener('click', () => {
-        pendingDelete = null;
-        $('#confirmModal').classList.add('hidden');
-    });
+    $('#confirmCancel').addEventListener('click', cancelDelete);
     $('#confirmOk').addEventListener('click', onDeleteConfirm);
+}
+
+/** 取消恢复：丢弃已选文件并关闭确认框（Esc 同此）。 */
+function cancelRestore() {
+    pendingRestoreFile = null;
+    closeOverlay($('#restoreModal'));
+}
+
+/** 取消删除（Esc 同此）。 */
+function cancelDelete() {
+    pendingDelete = null;
+    closeOverlay($('#confirmModal'));
+}
+
+function closeSettings() {
+    closeOverlay($('#settingsModal'));
+}
+
+function closeStats() {
+    closeOverlay($('#statsModal'));
+}
+
+function closeAudit() {
+    closeOverlay($('#auditModal'));
 }
 
 // ---------------------------------------------------------------------------
@@ -133,10 +160,14 @@ function showConsole() {
 async function load() {
     try {
         const data = await api.adminChannels();
-        channels = data.channels || [];
-        temps = data.temps || [];
         $('#loadError').textContent = '';
         syncSettingsFields(data.settings);
+        const next = [data.channels || [], data.temps || []];
+        // 数据没变就不重绘表格：replaceChildren 会周期性地摧毁落在行内
+        // 按钮上的键盘焦点。增删改之后的数据必然不同，照常重绘
+        if (rendered && JSON.stringify(next) === JSON.stringify([channels, temps])) return;
+        [channels, temps] = next;
+        rendered = true;
         renderTable();
     } catch (err) {
         if (err.status === 401) {
@@ -162,7 +193,7 @@ function syncSettingsFields(settings) {
 
 function openSettings() {
     $('#settingsError').textContent = '';
-    $('#settingsModal').classList.remove('hidden');
+    openOverlay($('#settingsModal'), { onClose: closeSettings });
 }
 
 async function onSettingsSubmit(event) {
@@ -180,7 +211,7 @@ async function onSettingsSubmit(event) {
             chatRetentionHours: Number($('#sChatRetentionHours').value),
         });
         syncSettingsFields(settings);
-        $('#settingsModal').classList.add('hidden');
+        closeSettings();
         toast(t('admin.settingsSaved'), 'ok');
         load();
     } catch (err) {
@@ -332,7 +363,7 @@ function formatUptime(sec) {
 async function openStats() {
     const body = $('#statsBody');
     body.textContent = '…';
-    $('#statsModal').classList.remove('hidden');
+    openOverlay($('#statsModal'), { onClose: closeStats });
     let stats;
     try {
         stats = await api.adminStats();
@@ -399,7 +430,7 @@ async function openStats() {
 async function openAudit() {
     const body = $('#auditBody');
     body.textContent = '…';
-    $('#auditModal').classList.remove('hidden');
+    openOverlay($('#auditModal'), { onClose: closeAudit });
     let events;
     try {
         ({ events } = await api.adminAudit(200));
@@ -475,9 +506,11 @@ function openEditor(channel) {
         addHostRow('', '');
     }
 
-    $('#editorModal').classList.remove('hidden');
-    if (!channel) $('#fId').focus();
-    else $('#fName').focus();
+    // 编辑时 ID 字段不可改——新建才把焦点放到 ID 上
+    openOverlay($('#editorModal'), {
+        focus: channel ? $('#fName') : $('#fId'),
+        onClose: closeEditor,
+    });
 }
 
 function addHostRow(username = '', password = '') {
@@ -516,7 +549,7 @@ function collectHosts() {
 
 function closeEditor() {
     editingId = null;
-    $('#editorModal').classList.add('hidden');
+    closeOverlay($('#editorModal'));
 }
 
 async function onEditorSubmit(event) {
@@ -568,14 +601,15 @@ function confirmDelete(channel) {
     $('#confirmText').textContent = channel.temporary
         ? t('admin.deleteTempConfirm', { name: channel.name || channel.id, n: channel.online ?? 0 })
         : t('admin.deleteConfirm', { name: channel.name || channel.id, n: channel.online ?? 0 });
-    $('#confirmModal').classList.remove('hidden');
+    // 焦点落在「取消」上——破坏性确认的稳妥缺省
+    openOverlay($('#confirmModal'), { focus: $('#confirmCancel'), onClose: cancelDelete });
 }
 
 async function onDeleteConfirm() {
     if (!pendingDelete) return;
     const id = pendingDelete.id;
     pendingDelete = null;
-    $('#confirmModal').classList.add('hidden');
+    closeOverlay($('#confirmModal'));
     try {
         await api.adminDeleteChannel(id);
         toast(t('admin.deleted'), 'ok');

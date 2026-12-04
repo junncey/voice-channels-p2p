@@ -107,8 +107,8 @@
 
         <!-- 清除本机用户信息 -->
         <div id="clearModal" class="overlay hidden">
-            <div class="modal clear-modal">
-                <h2 data-i18n="index.clearTitle">清除本机保存的信息</h2>
+            <div class="modal clear-modal" role="dialog" aria-modal="true" aria-labelledby="clearModalTitle">
+                <h2 id="clearModalTitle" data-i18n="index.clearTitle">清除本机保存的信息</h2>
                 <p class="clear-desc" data-i18n="index.clearDesc">以下信息仅保存在本浏览器，不影响其他设备。</p>
                 <div class="clear-actions">
                     <button id="clearNickBtn" class="btn ghost">
@@ -126,7 +126,7 @@
             </div>
         </div>
 
-        <div id="toasts" class="toasts"></div>
+        <div id="toasts" class="toasts" role="status" aria-live="polite"></div>
 
         <script type="module" src="/js/pages/index.js"></script>
     </body>

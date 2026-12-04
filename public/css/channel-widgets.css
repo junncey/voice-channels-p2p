@@ -505,8 +505,20 @@
     background: var(--bg-3);
 }
 
+/* 单选框只做视觉隐藏：display:none 的控件不进 Tab 序、也不进无障碍树 */
 .send-key-option input {
-    display: none;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    opacity: 0;
+    pointer-events: none;
+}
+
+/* 键盘焦点环画在自定义的选中圆点上 */
+.send-key-option input:focus-visible + .option-check {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
 }
 
 .option-check {

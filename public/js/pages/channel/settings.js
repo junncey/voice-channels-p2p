@@ -8,6 +8,7 @@
 */
 import { isModifierCode, keyLabel, normalizePttKey } from '/js/core/utils.js';
 import { fileToDataUrl, MAX_FILE_BYTES } from '/js/core/images.js';
+import { openOverlay, closeOverlay } from '/js/core/overlay.js';
 
 export function createSettings({
     s,
@@ -220,7 +221,7 @@ export function createSettings({
         $('#micVolumeVal').textContent = `${micPct}%`;
         reflectBitrate();
         refreshDeviceSelects();
-        $('#settingsModal').classList.remove('hidden');
+        openOverlay($('#settingsModal'), { onClose: closeSettings });
     }
 
     /** 音乐模式接管三个处理开关 —— 置灰并回显强制关闭的采集态
@@ -254,7 +255,7 @@ export function createSettings({
         stopPttRecording();
         micDropdown?.close();
         spkDropdown?.close();
-        $('#settingsModal').classList.add('hidden');
+        closeOverlay($('#settingsModal'));
         stopMicTest();
     }
 

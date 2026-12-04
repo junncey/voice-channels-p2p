@@ -45,6 +45,8 @@ const TIME_GAP_MS = 5 * 60 * 1000;
  * @param {function(object): void} [options.onReact] ({name, ts, emoji, on})——回应被切换
  * @param {function(number): string} [options.jumpNewText] (n) -> 「n 条新消息」胶囊文案
  * @param {string}  [options.jumpText] 回到底部胶囊文案
+ * @param {object}  [options.actionLabels] 悬停操作按钮的无障碍名与提示
+ *   { reply, react, edit, recall }——图标按钮必须由页面经词典给出可读名称
  *   对外另有 newestTs() / mergeCatchUp()：重连后补齐断线期间的缺口
  *   （specs/chat-history.md 的 R5）。
  */
@@ -72,6 +74,7 @@ export function initChat(
         onReact = null,
         jumpNewText = (n) => `${n}`,
         jumpText = '↓',
+        actionLabels = {},
     } = {}
 ) {
     let emptyNode = null;
@@ -84,6 +87,9 @@ export function initChat(
     const pendingOwn = [];
     /** 永远等不到 ack 的本端行不得吞掉后续的 ack */
     const PENDING_ACK_TTL_MS = 10_000;
+
+    /** 图标操作按钮的名称：页面给的词典文案，缺省退回键名。 */
+    const actionLabel = (key) => actionLabels[key] || key;
 
     // ----- 回到底部胶囊（也统计落在视口下方的新消息数） -----
     let jumpPill = null;
@@ -644,15 +650,23 @@ export function initChat(
         entry.progressEl.textContent = imagesProgress(entry.done, entry.expected);
     }
 
+    /** 消息里的图片：可聚焦的按钮（Enter / 空格同样打开灯箱）。 */
     function imageNode(src, alt) {
         const img = el('img', {
             class: 'msg-image',
             alt,
             loading: 'lazy',
             title: alt,
+            tabindex: '0',
+            role: 'button',
         });
         img.src = src;
         img.addEventListener('click', () => openLightbox(img.src, alt));
+        img.addEventListener('keydown', (event) => {
+            if (event.key !== 'Enter' && event.key !== ' ') return;
+            event.preventDefault();
+            openLightbox(img.src, alt);
+        });
         return img;
     }
 
@@ -764,8 +778,8 @@ export function initChat(
                     {
                         class: 'msg-action-btn',
                         type: 'button',
-                        'aria-label': 'reply',
-                        title: 'reply',
+                        'aria-label': actionLabel('reply'),
+                        title: actionLabel('reply'),
                         onclick: (event) => {
                             event.stopPropagation();
                             onReply({ name, text: row.dataset.text || '', ts });
@@ -782,8 +796,8 @@ export function initChat(
                     {
                         class: 'msg-action-btn',
                         type: 'button',
-                        'aria-label': 'react',
-                        title: 'react',
+                        'aria-label': actionLabel('react'),
+                        title: actionLabel('react'),
                         onclick: (event) => {
                             event.stopPropagation();
                             openEmojiPicker(event.currentTarget, (emoji) =>
@@ -802,8 +816,8 @@ export function initChat(
                     {
                         class: 'msg-action-btn',
                         type: 'button',
-                        'aria-label': 'edit',
-                        title: 'edit',
+                        'aria-label': actionLabel('edit'),
+                        title: actionLabel('edit'),
                         onclick: (event) => {
                             event.stopPropagation();
                             onEdit({ name, text: row.dataset.text, ts });
@@ -820,8 +834,8 @@ export function initChat(
                     {
                         class: 'msg-action-btn danger',
                         type: 'button',
-                        'aria-label': 'recall',
-                        title: 'recall',
+                        'aria-label': actionLabel('recall'),
+                        title: actionLabel('recall'),
                         onclick: (event) => {
                             event.stopPropagation();
                             onDelete({ name, ts });

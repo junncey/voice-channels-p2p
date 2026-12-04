@@ -11,6 +11,7 @@ map 保持同步。恢复类徽章从恢复引擎的 map 读取；离场对端
 */
 
 import { buildAvatarNode } from '/js/core/avatar.js';
+import { openOverlay, closeOverlay } from '/js/core/overlay.js';
 
 export function createMembers({
     s,
@@ -169,6 +170,7 @@ export function createMembers({
             step: 5,
             value: String(initial),
             title: t('channel.userVolume'),
+            'aria-label': t('channel.userVolume'),
         });
         slider.addEventListener('input', () => {
             info.volume = Number(slider.value) / 100;
@@ -338,14 +340,13 @@ export function createMembers({
         renameTarget = peerId;
         $('#renameInput').value = members.get(peerId)?.peer_name || '';
         $('#renameError').textContent = '';
-        $('#renameModal').classList.remove('hidden');
-        $('#renameInput').focus();
+        openOverlay($('#renameModal'), { focus: $('#renameInput'), onClose: closeRenameModal });
         $('#renameInput').select();
     }
 
     function closeRenameModal() {
         renameTarget = null;
-        $('#renameModal').classList.add('hidden');
+        closeOverlay($('#renameModal'));
     }
 
     function onRenameSubmit(event) {

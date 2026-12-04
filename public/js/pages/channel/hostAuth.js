@@ -16,6 +16,8 @@ sessionStorage 的令牌一经发现就晋升到 localStorage；已过期的
 以工厂形式提供。
 */
 
+import { openOverlay, closeOverlay } from '/js/core/overlay.js';
+
 const HOST_TOKEN_PREFIX = 'vc_host_token_';
 const CHANNEL_PW_PREFIX = 'vc_chan_pw_';
 
@@ -64,12 +66,11 @@ export function createHostAuth({ s, x, channelId, api, t, $ }) {
 
     function openHostModal() {
         $('#hostLoginError').textContent = '';
-        $('#hostModal').classList.remove('hidden');
-        $('#hostUser').focus();
+        openOverlay($('#hostModal'), { focus: $('#hostUser'), onClose: closeHostModal });
     }
 
     function closeHostModal() {
-        $('#hostModal').classList.add('hidden');
+        closeOverlay($('#hostModal'));
     }
 
     async function onHostLoginSubmit(event) {

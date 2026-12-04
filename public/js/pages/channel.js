@@ -52,6 +52,7 @@ import { createOfflineBanner } from '/js/pages/channel/offline.js';
 import { createHostAuth, loadHostToken, loadChannelPw } from '/js/pages/channel/hostAuth.js';
 import { createSocketEvents } from '/js/pages/channel/socketEvents.js';
 import { createUi } from '/js/pages/channel/ui.js';
+import { bindOverlayKeys } from '/js/core/overlay.js';
 import { $, el, randomNick, randomUuid, sanitizePeerVolumes, toast } from '/js/core/utils.js';
 
 const NICK_KEY = 'vc_nick';
@@ -530,6 +531,8 @@ async function boot() {
     // 重载会掐断通话，所以还有对端链路存活时先征求意见
     initVersionCheck({ isBusy: () => !!mesh && mesh.entries.size > 0 });
     createOfflineBanner({ t });
+    // 模态的 Esc 关闭 / Tab 循环（主持人登录、改名、设置三个弹窗共用）
+    bindOverlayKeys();
     chat = initChat($('#chatMessages'), {
         emptyText: t('chat.empty'),
         downloadText: t('chat.saveImage'),
@@ -537,6 +540,13 @@ async function boot() {
         todayText: t('chat.today'),
         deletedText: t('chat.deleted'),
         editedText: t('chat.editedMark'),
+        // 悬停操作按钮是纯图标——无障碍名必须来自词典
+        actionLabels: {
+            reply: t('chat.actionReply'),
+            react: t('chat.actionReact'),
+            edit: t('chat.actionEdit'),
+            recall: t('chat.actionRecall'),
+        },
         avatarFor: (name) => avatars.get(name) || '',
         imagesProgress: (got, total) => t('chat.imagesProgress', { got, total }),
         failText: t('chat.imageBroken'),

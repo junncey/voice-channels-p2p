@@ -556,7 +556,7 @@ export function createComposer({
                         class: 'chat-attachment-remove',
                         type: 'button',
                         text: '✕',
-                        'aria-label': 'remove image',
+                        'aria-label': t('chat.removeImage'),
                         onclick: () => removePendingImage(item.id),
                     })
                 )
