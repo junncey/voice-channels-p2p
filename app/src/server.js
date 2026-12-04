@@ -51,7 +51,7 @@ const { createChatGateway } = require('./chatGateway');
 const { registerSignaling } = require('./signaling');
 const { registerAdminApi } = require('./adminApi');
 const { createScheduledBackup, BACKUP_INTERVAL_HOURS, BACKUP_KEEP } = require('./scheduledBackup');
-const { createSocketWhitelist } = require('./ipAccess');
+const { createSocketWhitelist, DENIED_MESSAGE } = require('./ipAccess');
 
 // 全服务器共用的一个常数时间比较实现（由 channelStore 持有——
 // 它就住在为之而建的密码哈希旁边）
@@ -414,12 +414,20 @@ app.use(compression());
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 
+// 健康端点（specs/server-ops.md 的 R2）：能应答即健康。注册在白名单与
+// /api 限流之前——容器内的探针来自回环地址，通常不在业务白名单里
+app.get('/healthz', (req, res) => {
+    res.status(200)
+        .set('Cache-Control', 'no-store')
+        .json({ status: 'ok', uptime: Math.round(process.uptime()) });
+});
+
 app.use((req, res, next) => {
     if (!ipWhitelist.enabled) return next();
     const clientIP = getIP(req);
     if (ipWhitelist.allowed.includes(clientIP)) return next();
     log.info('Forbidden: Access denied from this IP address', { clientIP });
-    res.status(403).json({ error: 'Forbidden', message: 'Access denied from this IP address.' });
+    res.status(403).json({ error: 'Forbidden', message: DENIED_MESSAGE });
 });
 
 app.use((req, res, next) => {

@@ -1145,4 +1145,37 @@ describe('test-server (signaling integration)', function () {
             pick('hostKick')[0].should.have.properties({ by: 'mod', target: 'renamed' });
         });
     });
+
+    describe('11. health endpoint (specs/server-ops.md)', () => {
+        it('should answer /healthz regardless of the whitelist, without caching', async () => {
+            // 来源地址在白名单之外：探针来自容器内的回环地址，不该被业务白名单挡住
+            const res = await fetch(URL + '/healthz', { headers: { 'x-forwarded-for': '198.51.100.9' } });
+            res.status.should.equal(200);
+            res.headers.get('cache-control').should.equal('no-store');
+            const body = await res.json();
+            body.status.should.equal('ok');
+            body.uptime.should.be.a.Number();
+        });
+
+        it('should satisfy the image HEALTHCHECK command verbatim', function () {
+            // 从 Dockerfile 里解析出探测命令原样执行：镜像里的那一条与
+            // 这里被测的永远是同一份（镜像本身不在单测里构建）
+            this.timeout(8000);
+            const dockerfile = fs.readFileSync(path.join(__dirname, '..', 'Dockerfile'), 'utf8');
+            const [cmd, flag, script] = JSON.parse(dockerfile.match(/CMD (\[.*\])\s*$/m)[1]);
+            [cmd, flag].should.eql(['node', '-e']);
+            return new Promise((resolve, reject) => {
+                // 本套件的 env 已有 PORT=3100：探测命令按与应用相同的规则解析端口
+                execFile(cmd, [flag, script], { cwd: path.join(__dirname, '..') }, (err, stdout, stderr) => {
+                    if (err) return reject(new Error(`healthcheck exited ${err.code}: ${stderr || stdout}`));
+                    resolve();
+                });
+            });
+        });
+
+        it('should not advertise the framework', async () => {
+            const res = await fetch(URL + '/api/version');
+            should.equal(res.headers.get('x-powered-by'), null);
+        });
+    });
 });

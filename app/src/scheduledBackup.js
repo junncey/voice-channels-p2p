@@ -19,12 +19,16 @@ const { createTarIterator } = require('./backup');
 const BACKUP_INTERVAL_HOURS = Number(process.env.CHANNEL_BACKUP_INTERVAL_HOURS) || 0;
 const BACKUP_KEEP = Math.max(1, Number(process.env.CHANNEL_BACKUP_KEEP) || 7);
 const BACKUP_DIR = process.env.CHANNEL_BACKUP_DIR || path.join(__dirname, 'backups');
+const ARCHIVE_PREFIX = 'voice-channels-backup-';
+const ARCHIVE_SUFFIX = '.tar.gz';
+const PART_SUFFIX = '.part';
 
 /**
  * 创建定时备份器。`collectEntries` 也供管理端下载端点
- * （/api/admin/backup）复用。
+ * （/api/admin/backup）复用。`dir` / `keep` 默认取 env
+ * （测试经参数注入换成临时目录）。规则见 specs/server-ops.md。
  */
-function createScheduledBackup({ channelStore, chatStore, audit, log }) {
+function createScheduledBackup({ channelStore, chatStore, audit, log, dir = BACKUP_DIR, keep = BACKUP_KEEP }) {
     /**
      * 备份载荷：channels.json + 每个持久化的聊天历史文件作为归档条目，
      * 预检可读性，让失败以干净的错误呈现，
@@ -56,47 +60,60 @@ function createScheduledBackup({ channelStore, chatStore, audit, log }) {
         timer.unref?.();
     }
 
-    /** 把备份归档写进 BACKUP_DIR；以文件路径 resolve。 */
+    /** 把备份归档写进备份目录；以文件路径 resolve。 */
     function write() {
         return new Promise((resolve, reject) => {
             let entries;
             try {
                 entries = collectEntries();
-                fs.mkdirSync(BACKUP_DIR, { recursive: true });
+                fs.mkdirSync(dir, { recursive: true });
             } catch (err) {
                 return reject(err);
             }
             const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
-            const outFile = path.join(BACKUP_DIR, `voice-channels-backup-${stamp}.tar.gz`);
-            const out = fs.createWriteStream(outFile);
+            const outFile = path.join(dir, `${ARCHIVE_PREFIX}${stamp}${ARCHIVE_SUFFIX}`);
+            // 先写 .part，整份归档落盘后才 rename 成正式文件名：写入
+            // 中途被停（SIGTERM 目前是直接退出）不会留下一份带最新
+            // 时间戳的残缺归档——prune 按时间保留最新的 N 份，
+            // 残缺归档会挤掉一份好备份
+            const partFile = outFile + PART_SUFFIX;
+            const out = fs.createWriteStream(partFile);
             pipeline(Readable.from(createTarIterator(entries)), zlib.createGzip(), out, (err) => {
                 if (err) {
-                    fs.unlink(outFile, () => {});
+                    fs.unlink(partFile, () => {});
                     return reject(err);
                 }
-                prune();
-                audit.record('scheduledBackup', { file: path.basename(outFile), entries: entries.length });
-                resolve(outFile);
+                fs.rename(partFile, outFile, (renameErr) => {
+                    if (renameErr) {
+                        fs.unlink(partFile, () => {});
+                        return reject(renameErr);
+                    }
+                    prune();
+                    audit.record('scheduledBackup', { file: path.basename(outFile), entries: entries.length });
+                    resolve(outFile);
+                });
             });
         });
     }
 
-    /** 只保留 BACKUP_DIR 里最新的 BACKUP_KEEP 份归档。 */
+    /** 只保留备份目录里最新的 keep 份归档；顺带清扫残留的 .part。 */
     function prune() {
         try {
-            const files = fs
-                .readdirSync(BACKUP_DIR)
-                .filter((name) => name.startsWith('voice-channels-backup-') && name.endsWith('.tar.gz'))
-                .sort(); // 时间戳按字典序排序 = 按时间序排序
-            for (const name of files.slice(0, Math.max(0, files.length - BACKUP_KEEP))) {
-                fs.unlinkSync(path.join(BACKUP_DIR, name));
+            const names = fs.readdirSync(dir).filter((name) => name.startsWith(ARCHIVE_PREFIX));
+            for (const name of names) {
+                // 上次写入中途崩溃留下的半成品：正式名从未可见，直接清掉
+                if (name.endsWith(PART_SUFFIX)) fs.unlinkSync(path.join(dir, name));
+            }
+            const files = names.filter((name) => name.endsWith(ARCHIVE_SUFFIX)).sort(); // 时间戳按字典序排序 = 按时间序排序
+            for (const name of files.slice(0, Math.max(0, files.length - keep))) {
+                fs.unlinkSync(path.join(dir, name));
             }
         } catch (err) {
             log.warn('Scheduled backup prune failed', { error: err.message });
         }
     }
 
-    return { collectEntries, start };
+    return { collectEntries, start, write, prune };
 }
 
 module.exports = { createScheduledBackup, BACKUP_INTERVAL_HOURS, BACKUP_KEEP };

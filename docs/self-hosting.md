@@ -34,7 +34,14 @@
 - **恢复备份**：上传一个「下载备份」产出的 `tar.gz`，校验通过后整体替换当前数据（校验失败不会动任何文件）。恢复是**全量语义**——备份里没有的频道，其聊天记录会被清掉；建议在无人在线时执行。
 - **定时滚动备份**：设置环境变量 `CHANNEL_BACKUP_INTERVAL_HOURS`（如 `24`）后，服务器按间隔自动在 `CHANNEL_BACKUP_DIR`（默认 `app/src/backups`）写一份归档并只保留最新 `CHANNEL_BACKUP_KEEP`（默认 7）份。Docker 部署建议把该目录一并挂载出来。
 
+定时归档先写 `.part`、整份落盘后才以正式文件名出现，所以备份目录里的 `.tar.gz` 一定是完整的（规则见 [`specs/server-ops.md`](../specs/server-ops.md)）。
+
 聊天记录在磁盘上为按频道一文件的 JSONL 追加日志（`chat_history/<id>.jsonl`），旧版本的 `*.json` 单文件格式会在首次读取时自动迁移；两者在备份/恢复中都被支持。
+
+## 健康检查
+
+- **端点**：`GET /healthz` 应答 `200 {"status":"ok","uptime":…}`。它只表示进程还能应答（事件循环与 HTTP 栈存活），不受 IP 白名单约束、不占 `/api` 限流额度。
+- **镜像**：Dockerfile 自带 `HEALTHCHECK`，按与应用相同的规则解析端口（`.env` 里的 `PORT`，缺省 3000）每 30 秒探测一次，可直接供 `depends_on: condition: service_healthy` 或 autoheal 一类的 sidecar 依赖。
 
 ## 审计日志
 
