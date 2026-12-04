@@ -18,6 +18,7 @@ const os = require('os');
 const path = require('path');
 
 const ChatStore = require('../app/src/chatStore');
+const events = require('../app/src/chatEvents');
 
 const MAX_BYTES = 12 * 1024 * 1024;
 // 280 行图片 ≈ 11.2MB：稳妥低于硬预算、高于 90% 压缩比阈值，且第二个
@@ -134,6 +135,51 @@ describe('test-chatStore perf (12MB channel write path)', function () {
         const lines = fs.readFileSync(seed.file, 'utf8').split('\n').filter(Boolean);
         lines.should.have.length(ROWS + 30 + 20); // 回应以事件行随行，新消息成行
         store.channels.get(id).fileSize.should.equal(fs.statSync(seed.file).size);
+    });
+
+    it('does not rewrite on every image once the budget is saturated', () => {
+        // 300 行 ≈ 12.6MB：越过硬预算，且全部落在留存期内——上面的用例
+        // 刻意停在软线以下，这里才是图片频道的长期稳态（specs/chat-history.md）
+        const dir = tempDir('saturated');
+        fs.mkdirSync(dir, { recursive: true });
+        const base = Date.now() - 60 * 60 * 1000;
+        const lines = [];
+        for (let i = 0; i < 300; i++) {
+            lines.push(JSON.stringify({ ts: base + i, name: 'p', text: `row ${i}`, imgs: [ROW_IMG] }));
+        }
+        const file = path.join(dir, `${id}.jsonl`);
+        fs.writeFileSync(file, lines.join('\n') + '\n', 'utf8');
+        fs.statSync(file).size.should.be.above(MAX_BYTES);
+
+        const store = new ChatStore({ dir, sweepMs: 0 });
+        store.exportAll(id); // 预热：首次读文件的环境开销不计入
+
+        let saves = 0;
+        let serializations = 0;
+        const origRows = events.serializeRows;
+        events.serializeRows = function (...args) {
+            serializations += 1;
+            return origRows.apply(this, args);
+        };
+        try {
+            timed(() => {
+                saves = withSaveSpy(() => {
+                    for (let i = 0; i < 60; i++) store.append(id, { name: 'p', text: '', imgs: [ROW_IMG] });
+                });
+            });
+        } finally {
+            events.serializeRows = origRows;
+        }
+        const entry = store.channels.get(id);
+        const fileSize = entry.fileSize;
+        const rows = entry.messages.length;
+        store.destroy();
+        fs.rmSync(dir, { recursive: true, force: true });
+
+        saves.should.be.belowOrEqual(5); // 修复前：每条图片消息一次（60 次）
+        serializations.should.equal(saves); // 每次重写每行只序列化一次
+        fileSize.should.be.belowOrEqual(MAX_BYTES); // 硬预算依然是硬上界
+        rows.should.be.above(250); // 而滞回只多丢了软线以下的那一点
     });
 
     it('sweep skips the unchanged idle file after one full check', () => {

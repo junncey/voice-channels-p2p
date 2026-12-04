@@ -13,14 +13,14 @@
  *   - 生命周期变更追加小事件行（`{"e":...}`），加载时按文件顺序
  *     重放：编辑、撤回、回应与前缀丢弃（留存窗口 /
  *     MAX_MESSAGES 上限）——因此即使是一个 12MB、图片为主的
- *     频道也以 O(1) 变更，人们聊天时绝不会有完整序列化
- *     卡住事件循环；
+ *     频道，在预算写满之前也以 O(1) 变更；
  *   - 文件仅在以下时机与内存对账：推迟的后台压缩
- *     （文件越过预算的 COMPACT_AT_RATIO 后排期，~1s 合并）、
- *     单次追加越过硬预算时的内联收缩
- *     （磁盘上界与旧的逐消息重写方案相同）、
+ *     （文件越过预算软线 COMPACT_AT_RATIO 的那一刻排期一次，
+ *     ~1s 合并；没有可折叠的内容时不重写）、单次追加越过硬预算时
+ *     的内联收缩（一直收缩到软线以下——留出滞回，预算写满的频道
+ *     不会退化成每条消息一次全量重写；磁盘上界不变）、
  *     旧版 <id>.json 迁移，
- *     以及追加失败时的兜底。
+ *     以及追加失败时的兜底。规则见 specs/chat-history.md。
  *
  * 无人持有内存的频道的留存修剪由 stat + 尾部采样驱动：
  * 留存期内未变化的文件直接跳过不读，
@@ -50,12 +50,13 @@ const { CHANNEL_ID_RE: ID_PATTERN } = limits;
 
 const MAX_MESSAGES = 300; // 每频道：存储、驻内存并下发
 // 每频道的磁盘预算，含图片；行从最旧一端丢弃直到文件装得下
-// （图片占大头——文字行只有几百字节）。越过预算的
-// COMPACT_AT_RATIO（90%）后追加照常工作；越线只排期一个
-// 合并的后台压缩。只有硬预算才内联收缩，
-// 峰值磁盘占用与从前一样有界。
+// （图片占大头——文字行只有几百字节）。越过软线
+// COMPACT_AT_RATIO（90%）的那一刻排期一个合并的后台压缩；
+// 只有硬预算才内联收缩，且收缩到软线以下，峰值磁盘占用依然有界。
 const MAX_FILE_BYTES = 12 * 1024 * 1024;
 const COMPACT_AT_RATIO = 0.9;
+// 单条消息的历史副本最多占频道预算的比例（specs/chat-history.md 的 R1）
+const MESSAGE_BUDGET_SHARE = 3;
 // 越线后到后台压缩真正执行前的宽限期——
 // 编辑/回应/消息的爆发合并成一次重写。
 const COMPACT_DELAY_MS = 1000;
@@ -92,6 +93,14 @@ class ChatStore {
     } = {}) {
         this.dir = dir;
         this.maxBytes = maxBytes > 0 ? maxBytes : MAX_FILE_BYTES;
+        // 软线：越过它排期压缩；内联收缩的目标也是它（留出滞回）
+        this.softLimit = this.maxBytes * COMPACT_AT_RATIO;
+        // 单条消息历史副本的上限——一条消息最多占频道预算的三分之一；
+        // 下限保证单张合法图片永远装得下
+        this.messageMaxBytes = Math.max(
+            Math.floor(this.maxBytes / MESSAGE_BUDGET_SHARE),
+            limits.IMAGE_MAX_CHARS + 1024
+        );
         this.retentionHours = typeof retentionHours === 'function' ? retentionHours : () => retentionHours;
         /** channelId -> { persistent, messages: [{ts,name,text,...}], fileSize, pendingDrop, pendingDropTs } */
         this.channels = new Map();
@@ -155,6 +164,9 @@ class ChatStore {
             }
             entry.pendingDrop = 0;
             entry.pendingDropTs = undefined;
+            // 自上次全量重写以来是否有可折叠的内容（事件行/丢弃标记）。
+            // 从磁盘载入的文件里可能积着未折叠的事件行——未知即视为有
+            entry.dirty = persistent && entry.messages.length > 0;
             this.channels.set(id, entry);
         }
         return entry;
@@ -274,9 +286,14 @@ class ChatStore {
         if (!cleanText && !images.length) return null;
 
         const entry = this.entry(id, { persistent });
-        const message = { ts, name: cleanName, text: cleanText };
-        if (images.length) message.imgs = images; // 纯文字行省略该字段：保持文件紧凑
         const cleanReply = events.sanitizeReply(reply);
+        const message = { ts, name: cleanName, text: cleanText };
+        // 纯文字行省略该字段：保持文件紧凑；多图行按单条上限裁剪
+        // （specs/chat-history.md 的 R1——一条消息不得独占频道预算）
+        if (images.length) {
+            const probe = { ...message, imgs: images, ...(cleanReply ? { reply: cleanReply } : {}) };
+            message.imgs = images.length > 1 ? events.capImages(probe, this.messageMaxBytes) : images;
+        }
         if (cleanReply) message.reply = cleanReply;
         entry.messages.push(message);
         if (!persistent) {
@@ -311,17 +328,22 @@ class ChatStore {
 
     /**
      * 单次写入追加一行或多行 JSONL。失败回退为全量重写。
-     * 越过 COMPACT_AT_RATIO 排期后台压缩；
-     * 越过硬预算则内联收缩，
-     * 即使图片洪泛下峰值磁盘占用依然有界。
+     * 越过软线（COMPACT_AT_RATIO）的那一刻排期后台压缩；
+     * 越过硬预算则内联收缩到软线以下，
+     * 峰值磁盘占用依然有界。
      */
     appendLines(id, entry, rows) {
         const line = Buffer.from(rows.map((row) => JSON.stringify(row)).join('\n') + '\n', 'utf8');
         try {
             fs.appendFileSync(this.fileFor(id), line);
-            entry.fileSize = (entry.fileSize || 0) + line.length;
+            const before = entry.fileSize || 0;
+            entry.fileSize = before + line.length;
+            // 事件行/丢弃标记只有全量重写才会折叠——记下「有可折叠的内容」
+            if (rows.some((row) => row.e !== undefined)) entry.dirty = true;
             if (entry.fileSize >= this.maxBytes) this.save(id, entry);
-            else if (entry.fileSize >= this.maxBytes * COMPACT_AT_RATIO) this.scheduleCompact(id);
+            // 边沿触发：只在越过软线的那一刻排期一次压缩。电平触发
+            // 会让停在软线以上的活跃频道每来一条消息就重写一遍
+            else if (before < this.softLimit && entry.fileSize >= this.softLimit) this.scheduleCompact(id);
         } catch (err) {
             log.warn('Chat history append failed, rewriting', { channel: id, error: err.message });
             this.save(id, entry);
@@ -519,13 +541,33 @@ class ChatStore {
 
     /**
      * 原子全量重写（tmp + rename；单文件 bind mount 用内容复制）。
-     * 也是压缩点：事件行折叠回普通行，行从最旧一端丢弃
-     * 直到文件装进磁盘预算。只在交互路径之外被调用
-     * （推迟的压缩、迁移、硬预算收缩、
-     * 各处兜底）。
+     * 也是压缩点：事件行折叠回普通行，行从最旧一端丢弃。
+     * 只在交互路径之外被调用（推迟的压缩、迁移、硬预算收缩、
+     * 各处兜底）。规则见 specs/chat-history.md 的 R2。
      */
     save(id, entry) {
         try {
+            // 每行只序列化一次：字节按行计、切点定位之后，落盘文本由
+            // 同一批行拼成。用字节长度而非 String#length：UTF-8 下
+            // 中日韩文字每个码单元 3 字节，而预算是磁盘预算。
+            const rows = events.serializeRows(entry.messages);
+            const sizes = rows.map((row) => Buffer.byteLength(row, 'utf8') + 1); // +1：行尾换行
+            let bytes = 0;
+            for (const size of sizes) bytes += size;
+            let drop = 0;
+            if (bytes > this.maxBytes) {
+                // 从最旧一端收缩。目标是软线而不是硬预算：只缩到
+                // 刚好装得下的话，下一条消息立刻又越线——预算写满的
+                // 图片频道会退化成每条消息一次全量重写
+                while (drop < rows.length - 1 && bytes > this.softLimit) bytes -= sizes[drop++];
+                // 只剩最新一行、且它自身就越过硬预算：装不进预算的行
+                // 按不可收纳丢弃——否则它会先把其余历史全部挤掉
+                if (drop === rows.length - 1 && bytes > this.maxBytes) {
+                    drop = rows.length;
+                    bytes = 0;
+                }
+            }
+            if (drop) entry.messages.splice(0, drop);
             if (!entry.messages.length) {
                 for (const file of [this.fileFor(id), this.legacyFileFor(id)]) {
                     try {
@@ -537,24 +579,16 @@ class ChatStore {
                 entry.fileSize = 0;
                 entry.pendingDrop = 0;
                 entry.pendingDropTs = undefined;
+                entry.dirty = false;
                 return;
             }
-            // 从最旧一端收缩，直到文件装进磁盘预算。
-            // 用字节长度而非 String#length：UTF-8 下中日韩文字
-            // 每个码单元 3 字节，而预算是磁盘预算。
-            let lines = events.serializeLines(entry.messages);
-            let bytes = Buffer.byteLength(lines, 'utf8');
-            while (bytes > this.maxBytes && entry.messages.length > 1) {
-                entry.messages.shift();
-                lines = events.serializeLines(entry.messages);
-                bytes = Buffer.byteLength(lines, 'utf8');
-            }
-            this.writeFile(id, entry.messages, lines);
+            this.writeFile(id, entry.messages, events.joinRows(rows.slice(drop)));
             entry.fileSize = bytes;
             // 文件现已镜像内存，任何待决的前缀丢弃记账随之落定
             // ——每次全量重写都必须经过这里
             entry.pendingDrop = 0;
             entry.pendingDropTs = undefined;
+            entry.dirty = false;
         } catch (err) {
             log.error('Chat history save failed', { channel: id, error: err.message });
         }
@@ -588,12 +622,17 @@ class ChatStore {
         this.compactTimer.unref?.();
     }
 
-    /** 把某频道的文件与内存对账：修剪、重写、丢弃标记折叠。 */
+    /**
+     * 把某频道的文件与内存对账：修剪、重写、丢弃标记折叠。
+     * 自上次重写以来没有可折叠的内容（无事件行、无待决的前缀丢弃）
+     * 时不重写——同样的字节再写一遍没有意义。
+     */
     runCompact(id) {
-        const entry = this.channels.get(id); // 仅窥视——绝不在此惰性加载
+        const entry = this.channels.get(id); // 仅窥探——绝不在此惰性加载
         if (!entry) return;
         this.trimEntry(entry, id);
-        this.save(id, entry); // 落定 pendingDrop——磁盘现已镜像内存
+        if (!(entry.pendingDrop > 0) && !entry.dirty) return;
+        this.save(id, entry); // 落定 pendingDrop、折叠事件行——磁盘现已镜像内存
     }
 
     /** 彻底遗忘某频道（房间销毁 / admin 删除 / 恢复）。 */

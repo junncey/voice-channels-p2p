@@ -857,4 +857,118 @@ describe('test-chatStore', () => {
             }
         });
     });
+
+    describe('8. budget shrink + per-message cap (specs/chat-history.md)', () => {
+        /** 记录 save 的调用次数与每次重写后的文件字节数。 */
+        function spySave() {
+            const orig = ChatStore.prototype.save;
+            const sizes = [];
+            ChatStore.prototype.save = function (id, entry) {
+                orig.call(this, id, entry);
+                sizes.push(entry.fileSize);
+            };
+            return {
+                get sizes() {
+                    return sizes;
+                },
+                restore() {
+                    ChatStore.prototype.save = orig;
+                },
+            };
+        }
+
+        it('should shrink to the soft line, not all the way up to the hard budget', () => {
+            // 200 行 × ~106B ≈ 21KB：预算 8KB 会反复越线。收缩若无滞回
+            // （只缩到刚好低于硬预算），饱和后每条消息都全量重写一次
+            store = newStore('hysteresis', { maxBytes: 8192 });
+            const base = Date.now();
+            const spy = spySave();
+            try {
+                for (let i = 0; i < 200; i++) {
+                    store.append('room1', { name: 'a', text: `${i}-` + 'x'.repeat(60) }, { ts: base + i });
+                }
+            } finally {
+                spy.restore();
+            }
+            spy.sizes.length.should.be.above(0);
+            spy.sizes.length.should.be.below(40); // 无滞回时：饱和后每条一次（约 120 次）
+            for (const size of spy.sizes) size.should.be.belowOrEqual(Math.floor(8192 * 0.9)); // 每次都缩到软线以下
+            store.channels.get('room1').fileSize.should.be.below(8192);
+            store.history('room1').messages.at(-1).text.should.startWith('199-');
+        });
+
+        it('should drop a newest row that cannot fit the budget on its own', () => {
+            // 入口闸出现之前写入的巨行：它自己就越过硬预算，永远装不进
+            // 预算——不能让它把其余历史全部挤掉之后还留在文件里
+            const dir = tempDir('unstashable');
+            fs.mkdirSync(dir, { recursive: true });
+            const ts = Date.now() - 1000;
+            const file = path.join(dir, 'room1.jsonl');
+            fs.writeFileSync(
+                file,
+                [
+                    JSON.stringify({ ts, name: 'a', text: 'old' }),
+                    JSON.stringify({ ts: ts + 1, name: 'a', text: '', imgs: [IMG('g=', 4096)] }),
+                ].join('\n') + '\n',
+                'utf8'
+            );
+            store = new ChatStore({ dir, sweepMs: 0, maxBytes: 2048 });
+            // 事件行的追加让文件越过硬预算 → 内联收缩
+            store.edit('room1', { ts, name: 'a', text: 'edited' });
+            store.history('room1').messages.should.be.empty();
+            fs.existsSync(file).should.be.false();
+        });
+
+        it('should cap one message to a third of the channel budget', function () {
+            this.timeout(10000);
+            store = newStore('message-cap');
+            store.messageMaxBytes.should.equal(4 * 1024 * 1024);
+            const base = Date.now();
+            for (let i = 0; i < 40; i++) store.append('room1', { name: 'a', text: `row ${i}` }, { ts: base + i });
+            // 9 张恰好是单图上限的 GIF：约 14MB，超过整个频道的预算
+            const gifs = Array.from({ length: 9 }, () => IMG('g=', 1600 * 1024 - 24));
+            const stored = store.append('room1', { name: 'a', text: 'nine gifs', imgs: gifs }, { ts: base + 40 });
+            // 文字保留；图片只留装得下的前几张
+            stored.text.should.equal('nine gifs');
+            stored.imgs.should.have.length(2);
+            // 此前的历史一条不少，文件仍在预算内（history 是分页接口，
+            // 最新一行独占首页——这里要的是全量）
+            store.exportAll('room1').should.have.length(41);
+            fs.statSync(store.fileFor('room1')).size.should.be.below(12 * 1024 * 1024);
+            // 临时房间（仅内存）同样受限
+            store.append('tmp1', { name: 'a', text: '', imgs: gifs }, { persistent: false }).imgs.should.have.length(2);
+            fs.readdirSync(store.dir).should.have.length(1);
+        });
+
+        it('should schedule compaction only when crossing the soft line, and skip it when clean', () => {
+            // 每行约 543B：27 行仍在软线（14.7KB）以下，28 行越过
+            store = newStore('edge-trigger', { maxBytes: 16384 });
+            const base = Date.now();
+            const bigText = 'x'.repeat(500);
+            for (let i = 0; i < 27; i++)
+                store.append('room1', { name: 'a', text: `${i}-${bigText}` }, { ts: base + i });
+            store.compactPending.has('room1').should.be.false(); // 尚未越线
+
+            store.append('room1', { name: 'a', text: `27-${bigText}` }, { ts: base + 27 }); // 越过软线
+            store.compactPending.has('room1').should.be.true(); // 越线的那一刻排期一次
+
+            const spy = spySave();
+            try {
+                store.runCompact('room1'); // 模拟合并窗口到点
+                spy.sizes.should.have.length(0); // 只有追加、没有可折叠的内容：不重写
+
+                // 停留在软线以上继续追加（未越硬预算）：不再重复排期
+                store.compactPending.clear();
+                store.append('room1', { name: 'a', text: `28-${bigText}` }, { ts: base + 28 });
+                store.compactPending.has('room1').should.be.false();
+
+                // 事件行是可折叠的内容：压缩时照常重写
+                store.edit('room1', { ts: base, name: 'a', text: 'edited' });
+                store.runCompact('room1');
+                spy.sizes.should.have.length(1);
+            } finally {
+                spy.restore();
+            }
+        });
+    });
 });

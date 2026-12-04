@@ -17,9 +17,10 @@ const { isImageDataUrl } = require('./payload');
 
 /**
  * 滑动窗口限流守卫：窗口内按 key 记录时间戳，key 一旦超出预算即返回 true。
- * 聊天持久化与历史分页两条路径共用此守卫——两者每次调用都会触碰磁盘，
+ * 聊天持久化、历史分页与自定义头像（signaling.js）共用此守卫
+ * ——每一条都会触碰磁盘、触发逐行载荷估算或向全房间重播大载荷，
  * 因此脚本化客户端不允许把其中任何一条
- * 当成空转刷盘的入口。
+ * 当成空转刷盘的入口（分级表见 specs/signaling-flood-guards.md）。
  */
 function makeRateGuard({ max, windowMs }) {
     const stamps = new Map(); // key -> 窗口内的时间戳
@@ -53,7 +54,8 @@ function createChatGateway({ rooms, chatStore, channelStore, audit, log }) {
 
     // 待决图片批次：已收到 head 事件、图片事件仍在到达。
     // 按 socket 为键，id 在不同发送者之间绝不可能碰撞；
-    // 条目在 TTL 之后落盘（带上已到达的图片）。
+    // 条目在 TTL 之后落盘（带上已到达的图片）——发送者断线时
+    // 同样落盘（specs/chat-history.md 的 R4）。
     const CHAT_BATCH_TTL_MS = 30 * 1000;
     const CHAT_BATCHES_PER_SOCKET = 3;
     const chatBatches = new Map(); // socket.id -> Map(batchId -> pending)
@@ -70,8 +72,11 @@ function createChatGateway({ rooms, chatStore, channelStore, audit, log }) {
         }
     }, 60 * 1000).unref?.();
 
-    /** 把完成（或 TTL 到期）的批次存为一条历史行。 */
+    /** 把完成（或 TTL 到期 / 发送者断线）的批次存为一条历史行。 */
     function finalizeChatBatch(socketId, pending) {
+        // 临时房间随末位成员销毁：房间已经不存在的批次无处可存。
+        // 不拦的话，落盘会被当成持久频道写进磁盘
+        if (!channelStore.isTemp(pending.room_id) && !channelStore.get(pending.room_id)) return;
         const stored = chatStore.append(
             pending.room_id,
             {
@@ -292,14 +297,19 @@ function createChatGateway({ rooms, chatStore, channelStore, audit, log }) {
         });
     }
 
-    /** 断开时按 socket 的清理（限流守卫 + 待决图片批次）。 */
+    /** 断开时按 socket 的清理：限流守卫 + 待决图片批次。 */
     function onDisconnect(socket) {
         isChatFlooded.forget(socket.id); // 按 socket 的限流窗口随 socket 一起消亡
         isChatPageFlooded.forget(socket.id);
-        chatBatches.delete(socket.id); // 待决图片批次随发送者一起消亡
+        // 待决批次与 TTL 清扫同一结局：文字与已到达的图片落盘，
+        // 不随发送者一起蒸发
+        const batches = chatBatches.get(socket.id);
+        if (!batches) return;
+        chatBatches.delete(socket.id);
+        for (const pending of batches.values()) finalizeChatBatch(socket.id, pending);
     }
 
     return { register, onDisconnect };
 }
 
-module.exports = { createChatGateway };
+module.exports = { createChatGateway, makeRateGuard };

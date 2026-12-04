@@ -135,7 +135,38 @@ function findRowIn(messages, ts, name) {
 
 /** 行列表序列化为 JSONL 文本。 */
 function serializeLines(messages) {
-    return messages.map((m) => JSON.stringify(m)).join('\n') + '\n';
+    return joinRows(serializeRows(messages));
+}
+
+/** 逐行序列化：收缩时每行只编码一次——字节按行计、切点定位之后，
+ *  落盘文本由同一批行拼成（见 chatStore 的 save）。 */
+function serializeRows(messages) {
+    return messages.map((m) => JSON.stringify(m));
+}
+
+/** 把逐行序列化的结果拼成 JSONL 文本（与 serializeLines 逐字节等价）。 */
+function joinRows(rows) {
+    return rows.join('\n') + '\n';
+}
+
+/**
+ * 单条消息历史副本的上限（specs/chat-history.md 的 R1）：序列化后的
+ * UTF-8 字节数超过 maxBytes 时，从最后一张图起丢弃，直到装得下；
+ * 至少保留一张。文字、回复引用等非图片部分的字节只算一次。纯函数。
+ */
+function capImages(message, maxBytes) {
+    const images = Array.isArray(message.imgs) ? message.imgs : [];
+    if (images.length <= 1) return images;
+    const base = Buffer.byteLength(JSON.stringify({ ...message, imgs: [] }), 'utf8');
+    const kept = [];
+    let bytes = base + 2; // imgs 的两个中括号
+    for (const image of images) {
+        // 内容 + 两端引号 + 一个分隔逗号（末张的逗号记在中括号上）
+        bytes += Buffer.byteLength(image, 'utf8') + 3;
+        if (kept.length && bytes > maxBytes) break;
+        kept.push(image);
+    }
+    return kept;
 }
 
 function isPlainMessage(m) {
@@ -224,6 +255,9 @@ module.exports = {
     isEventTarget,
     findRowIn,
     serializeLines,
+    serializeRows,
+    joinRows,
+    capImages,
     isPlainMessage,
     isPlainReply,
     isPlainReactions,
