@@ -117,7 +117,14 @@ export function isModifierCode(code) {
 }
 
 // 少数键名无法从 event.code 机械推导，走 key.* 词典词条；箭头键用通用符号
-const KEY_LABELS = { Space: 'space', Tab: 'tab', CapsLock: 'capsLock', Backquote: 'backquote', Enter: 'enter' };
+const KEY_LABELS = {
+    Space: 'space',
+    Tab: 'tab',
+    CapsLock: 'capsLock',
+    Backquote: 'backquote',
+    Enter: 'enter',
+    NumpadEnter: 'numpadEnter',
+};
 const ARROW_LABELS = { ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→' };
 
 /** event.code 的本地化显示名：KeyV→V、Digit1→1、F1-12 原样，特殊键查词条，其余原样返回。 */

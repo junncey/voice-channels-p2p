@@ -73,6 +73,9 @@ describe('test-frontend-utils (core/utils.js)', () => {
         utils.isModifierCode('KeyA').should.be.false();
         utils.keyLabel('Space').should.be.a.String();
         utils.normalizePttKey('Space').should.equal('Space');
+        // 小键盘回车有词条映射，且与主键盘回车区分开
+        utils.keyLabel('NumpadEnter').should.not.equal('NumpadEnter');
+        utils.keyLabel('NumpadEnter').should.not.equal(utils.keyLabel('Enter'));
     });
 
     it('sanitizePeerVolumes keeps finite in-range values and clamps outliers', () => {

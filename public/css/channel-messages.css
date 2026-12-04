@@ -16,12 +16,8 @@
     background: transparent;
     border: 1px dashed var(--line);
 }
-.msg-text.tombstone {
-    color: var(--text-3);
-    font-style: italic;
-    font-size: 12.5px;
-}
-/* 墓碑在两种主题下都要夺回弱化的文字色（自己的气泡会改写文字色） */
+/* 墓碑文字在两种主题下都要夺回弱化的文字色（自己的气泡会改写文字色）；
+   墓碑节点只出现在 .recalled 行内，一条规则足够 */
 .msg.recalled .msg-text {
     color: var(--text-3);
     font-style: italic;
