@@ -569,6 +569,65 @@ describe('test-channelStore', () => {
                 .channels.map((c) => c.id)
                 .should.eql(['one']);
         });
+
+        it('should keep only the first entry when a registry carries duplicate ids', async () => {
+            // 外部构造的归档：同一 id 两份。get/update 恒按第一条定位，
+            // 留着重叠项会让内存状态与磁盘悄悄分叉
+            const filePath = tempFile('dup-ids');
+            fs.writeFileSync(
+                filePath,
+                JSON.stringify({
+                    channels: [
+                        { id: 'dup', name: 'first', hosts: [] },
+                        { id: 'other', name: 'kept', hosts: [] },
+                        { id: 'dup', name: 'second', hosts: [] },
+                    ],
+                }),
+                'utf8'
+            );
+
+            const store = new ChannelStore({ filePath, autoInit: true });
+            store.channels
+                .map((c) => [c.id, c.name])
+                .should.eql([
+                    ['dup', 'first'],
+                    ['other', 'kept'],
+                ]);
+
+            // 下一次写盘把注册表治愈——重叠项不再回到磁盘
+            await store.update('dup', { name: 'renamed' });
+            JSON.parse(fs.readFileSync(filePath, 'utf8'))
+                .channels.map((c) => [c.id, c.name])
+                .should.eql([
+                    ['dup', 'renamed'],
+                    ['other', 'kept'],
+                ]);
+        });
+
+        it('should normalize missing or malformed host lists instead of crashing later', async () => {
+            // 恢复只校验 id 形状：没有 hosts、或 hosts 里混进 null 的频道会原样入库，
+            // 而 isHost / verifyHost / update 都把名单当作对象数组使用
+            const filePath = tempFile('bad-hosts');
+            fs.writeFileSync(
+                filePath,
+                JSON.stringify({
+                    channels: [
+                        { id: 'no-hosts', name: 'A' },
+                        { id: 'null-host', name: 'B', hosts: [null, { username: 'alice' }, 'junk'] },
+                    ],
+                }),
+                'utf8'
+            );
+
+            const store = new ChannelStore({ filePath, autoInit: true });
+            store.channels[0].hosts.should.eql([]);
+            store.channels[1].hosts.should.eql([{ username: 'alice' }]);
+            store.isHost('no-hosts', 'alice').should.be.false();
+            store.isHost('null-host', 'alice').should.be.true();
+
+            (await store.update('no-hosts', { name: 'A2' })).ok.should.be.true();
+            JSON.parse(fs.readFileSync(filePath, 'utf8')).channels[0].should.have.property('hosts').eql([]);
+        });
     });
 
     describe('8. Default-moderator fallback tokens', () => {

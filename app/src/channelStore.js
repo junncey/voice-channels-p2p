@@ -359,15 +359,24 @@ class ChannelStore {
         }
     }
 
-    /** 把注册表文件解析为 { channels, settings }——JSON 不可读/无效时抛错。 */
+    /**
+     * 把注册表文件解析为 { channels, settings }——JSON 不可读/无效时抛错。
+     * 启动加载与备份恢复（restore.js）共用，所以外部构造的归档也在这里过闸：
+     * 同一 id 出现多次只保留第一条（`get`/`update` 都按第一条定位，
+     * 留着重叠项只会让后续状态与磁盘悄悄分叉）；主持人名单保证是对象数组
+     * （`isHost`/`verifyHost`/`update` 都把它当作数组用，缺失或畸形会让
+     * 这些路径抛 TypeError）。
+     */
     readRegistryFile(file) {
         const raw = JSON.parse(fs.readFileSync(file, 'utf8'));
-        return {
-            channels: Array.isArray(raw.channels)
-                ? raw.channels.filter((ch) => isPlainObject(ch) && this.isValidId(ch.id))
-                : [],
-            settings: isPlainObject(raw.settings) ? raw.settings : {},
-        };
+        const seen = new Set();
+        const channels = [];
+        for (const ch of Array.isArray(raw.channels) ? raw.channels : []) {
+            if (!isPlainObject(ch) || !this.isValidId(ch.id) || seen.has(ch.id)) continue;
+            seen.add(ch.id);
+            channels.push({ ...ch, hosts: Array.isArray(ch.hosts) ? ch.hosts.filter(isPlainObject) : [] });
+        }
+        return { channels, settings: isPlainObject(raw.settings) ? raw.settings : {} };
     }
 
     applySettings(settings) {
