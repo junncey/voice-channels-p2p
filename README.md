@@ -81,10 +81,10 @@ npm start                  # http://localhost:3000
 
 ```bash
 # ACR（公开命名空间，匿名可拉，部署用这个）
-docker pull crpi-a3ur4k2rueat32kn.cn-beijing.personal.cr.aliyuncs.com/b1at-public/voice-channels:1.1.0
+docker pull crpi-a3ur4k2rueat32kn.cn-beijing.personal.cr.aliyuncs.com/b1at-public/voice-channels:1.16.0
 
 # GHCR（GitHub 归档，备份/海外用）
-docker pull ghcr.io/junncey/voice-channels:1.1.0
+docker pull ghcr.io/junncey/voice-channels:1.16.0
 ```
 
 本地自行构建：
@@ -100,6 +100,8 @@ docker run -d -p 3000:3000 \
 
 必须挂载 `channels.json` 与 `chat_history/`，否则容器重建后频道注册表 / 聊天记录会丢失（compose 模板见 `docker-compose.template.yml`）。迁移数据时也可直接在管理后台「下载备份」拿到 tar.gz，解包覆盖新实例的同名文件。
 
+镜像自带 `HEALTHCHECK`，每 30 秒探测一次 `GET /healthz`（`docker ps` 的 STATUS 列可见 `healthy`/`unhealthy`，也可供 `depends_on: condition: service_healthy` 依赖）。该端点只表示进程还能应答，不受 IP 白名单约束。
+
 ### 标签策略
 
 | 项         | 约定                                                                                            |
@@ -108,7 +110,7 @@ docker run -d -p 3000:3000 \
 | 版本保留   | 两边都只保留最新 **3** 个版本标签                                                               |
 | ACR 清理   | 个人版无删除 API，**手动**在控制台删；每次发布会把待删清单写进运行摘要                          |
 | GHCR 清理  | **全自动**：`prune-ghcr` 任务在构建后调用 `scripts/ghcr-prune.py --apply` 删除超出 3 个的旧版本 |
-| 部署       | 一律使用固定版本标签（如 `:1.1.0`），不用 `latest`，避免隐式升级                                |
+| 部署       | 一律使用固定版本标签（如 `:1.16.0`），不用 `latest`，避免隐式升级                               |
 | 本地查标签 | `ACR_USER=… ACR_PASS=… ./scripts/acr-tags.sh`（只读）                                           |
 
 > ACR 个人版在**产品层面**就封了删除：Registry 的 `DELETE` 返回 `UNAUTHORIZED … Action:"delete"`，且官方《个人版与企业版实例差异化说明》明确写「**个人版不对外提供 OpenAPI 接口**」，`DeleteRepoTag` 需要企业版实例的 `InstanceId`/`RepoId`，生命周期规则同样仅企业版可用。因此 GitHub Actions 只能推送、无法删除，清理只能在控制台手动执行；发布流水线每次会把 `scripts/acr-tags.sh` 的审计结果写进运行摘要，提示该删哪几个标签。
@@ -140,15 +142,20 @@ docker run -d -p 3000:3000 \
 public/                     全新前端（无构建）
   index.html / channel.html / admin.html / 404.html
   css/  tokens(语义令牌) base(通用组件) + 每页样式（设计规则：specs/ui-design-system.md）
-  js/core/   api(REST) webrtc(mesh+DataChannel) audio(说话检测) chat i18n utils
-  js/pages/  index channel admin 控制器（channel/ 子模块：wakeLock、debug 钩子）
+  js/core/   api(REST) webrtc(mesh+DataChannel) audio(说话检测) chat(消息列表) i18n utils overlay(弹层键盘/读屏)
+  js/pages/  index channel admin 控制器（channel/ 子模块：recovery、relay、quality、voice、members、
+             settings、composer、share、socketEvents、wakeLock、debug 钩子）
   lang/      zh / en 词典
 
 app/src/
-  server.js                路由 + REST + Socket.IO 信令（join/addPeer/relaySDP/relayICE…）
+  server.js                装配点：express / socket.io / 中间件 / 页面路由 + 公共 API
+  rooms.js joinFlow.js signaling.js chatGateway.js adminApi.js
+                           房间状态与幽灵会话 / join 流程 / 信令接线 / 聊天生命周期 / 管理与主持人 API
   channelStore.js          持久化频道注册表（原子写盘 + scrypt 哈希，含按频道保留时长覆盖）
-  chatStore.js             聊天历史留存（chat_history/ 按频道/全局保留时长原子写盘清理，文字+图片+回复引用）
-  backup.js                零依赖 ustar tar 写入器（管理后台备份下载）
+  chatStore.js chatEvents.js  聊天历史留存（JSONL 追加 + 事件行重放；按频道/全局保留时长清理，文字+图片+回复引用）
+  backup.js restore.js scheduledBackup.js   tar 备份与恢复、定时滚动备份
+  audit.js limits.js payload.js fsUtil.js ipAccess.js
+                           审计 JSONL / 线格式常量 / 载荷清洗 / 原子写 / 握手 IP 与信令白名单
   config.js                环境变量集中读取（由 config.template.js 生成）
   channels.json            运行时数据（gitignore，Docker 需挂载卷）
   chat_history/            运行时聊天记录（gitignore，Docker 需挂载卷）
@@ -162,8 +169,9 @@ app/src/
 ## 测试
 
 ```bash
-npm test        # mocha（151 用例）：channelStore/chatStore/backup 单测 + validate/xss/version/opusFmtp 回归
-                # + test-server.js 信令集成测试（join/addPeer、幽灵宽限与同 uuid resume、
+npm test        # mocha（508 用例）：频道/聊天存储、信令、备份恢复、审计等单测
+                # + 前端纯函数回归 + jsdom 页面级用例（消息列表、弹层与页面的键盘/读屏接线）
+                # + test-server.js 信令集成测试（join/addPeer、幽灵宽限与同 uuid resume、IP 白名单、
                 #   成员名单/踢出、历史落盘回放等；自动起 :3100 实例并备份/还原数据文件）
 ```
 
