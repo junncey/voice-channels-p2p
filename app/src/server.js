@@ -51,6 +51,7 @@ const { createChatGateway } = require('./chatGateway');
 const { registerSignaling } = require('./signaling');
 const { registerAdminApi } = require('./adminApi');
 const { createScheduledBackup, BACKUP_INTERVAL_HOURS, BACKUP_KEEP } = require('./scheduledBackup');
+const { createSocketWhitelist } = require('./ipAccess');
 
 // 全服务器共用的一个常数时间比较实现（由 channelStore 持有——
 // 它就住在为之而建的密码哈希旁边）
@@ -311,6 +312,8 @@ const views = {
 // ---------------------------------------------------------------------------
 
 app.set('trust proxy', trustProxy);
+// helmet 是逐项启用的（见下）——整体启用时才带的 hidePoweredBy 不在其中
+app.disable('x-powered-by');
 
 const ipWhitelist = config.ipWhitelist;
 
@@ -327,6 +330,18 @@ if (ipWhitelist.enabled && !trustProxy) {
         process.exit(1);
     }
 }
+
+// 白名单必须同样守住信令握手：socket.io 的 WebSocket 升级与 /socket.io/
+// 请求由 engine.io 直接接管，到不了下面的 Express 中间件
+// （specs/ip-whitelist.md）
+io.use(
+    createSocketWhitelist({
+        enabled: ipWhitelist.enabled,
+        allowed: ipWhitelist.allowed,
+        trustProxy,
+        log,
+    })
+);
 
 app.use(
     helmet.contentSecurityPolicy({

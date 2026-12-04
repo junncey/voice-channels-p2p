@@ -15,6 +15,7 @@ const Validate = require('./validate');
 const ChannelStore = require('./channelStore');
 const limits = require('./limits');
 const { sanitizeExceptSecrets, hostTokenValidFor } = require('./payload');
+const { handshakeIp } = require('./ipAccess');
 
 // ---------------------------------------------------------------------------
 // join 认证冷却（防爆破守卫）
@@ -105,13 +106,8 @@ function createJoinFlow({
     } = rooms;
 
     function getSocketIP(socket) {
-        if (trustProxy) {
-            // Node 会把进来的头名转小写——
-            // 之前的驼峰查找是死代码
-            const forwarded = socket.handshake.headers['x-forwarded-for'];
-            if (forwarded) return forwarded.split(',')[0].trim();
-        }
-        return socket.handshake.address;
+        // 解析语义与 IP 白名单的握手门共用一份（ipAccess.js）
+        return handshakeIp(socket, trustProxy);
     }
 
     /** 认证失败的统一出口：记日志 + 计入防爆破 + 告知客户端。 */

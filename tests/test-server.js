@@ -24,6 +24,11 @@ process.env.AUTO_INIT_CHANNELS = 'true';
 // join 节流测试用伪造的 x-forwarded-for IP 触发鉴权失败冷却，
 // 保证其他测试共用的 127.0.0.1 计数器保持干净
 process.env.TRUST_PROXY = 'true';
+// 整个套件跑在「IP 白名单开启」的实例上：其余用例因此全部覆盖放行
+// 路径，专门的用例覆盖两条通道的拒绝路径（specs/ip-whitelist.md）。
+// 本机地址的三种写法 + join 节流用例伪造的来源地址
+process.env.IP_WHITELIST_ENABLED = 'true';
+process.env.IP_WHITELIST_ALLOWED = '["127.0.0.1", "::1", "::ffff:127.0.0.1", "203.0.113.7"]';
 // REST/HMAC TURN 模式：每个 addPeer / refreshIceServers 负载都必须带上
 // 铸出的临时凭证（由“fresh TURN REST credentials”用例行使）
 process.env.TURN_SERVER_ENABLED = 'true';
@@ -36,6 +41,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const crypto = require('crypto');
+const { execFile } = require('child_process');
 const { io } = require('socket.io-client');
 
 // 审计日志同样不得碰仓库真实文件（env 必须在 server.js 加载前固定，
@@ -1021,6 +1027,38 @@ describe('test-server (signaling integration)', function () {
                     )
             );
             res.present.should.equal('gone');
+        });
+    });
+
+    describe('8. IP whitelist on both transports (specs/ip-whitelist.md)', () => {
+        // 套件的 env 开启了白名单：上面的用例全部走「列表内的地址照常
+        // 使用」这条路，这里钉住拒绝路径——两条通道的文案必须一致
+        const SPOOFED = { 'x-forwarded-for': '198.51.100.9' }; // 列表之外的来源
+
+        it('should reject a signaling handshake whose resolved address is not listed', async () => {
+            // 修复前：白名单只是 Express 中间件，socket.io 的握手到不了它
+            const s = track(
+                io(URL, { transports: ['websocket'], reconnection: false, forceNew: true, extraHeaders: SPOOFED })
+            );
+            const err = await once(s, 'connect_error');
+            err.message.should.equal('Access denied from this IP address.');
+            s.connected.should.be.false();
+        });
+
+        it('should answer 403 on the HTTP side for the same source', async () => {
+            const res = await fetch(URL + '/api/version', { headers: SPOOFED });
+            res.status.should.equal(403);
+            const body = await res.json();
+            body.should.have.properties({ error: 'Forbidden', message: 'Access denied from this IP address.' });
+        });
+
+        it('should serve a listed address on both transports', async () => {
+            // 不带转发头的本机地址必须命中列表——套件的其余用例都依赖这一点
+            (await fetch(URL + '/api/version')).status.should.equal(200);
+            const s = track(connect());
+            s.emit('join', joinPayload(freshRoom('wl'), crypto.randomUUID(), 'listed'));
+            await once(s, 'serverInfo');
+            s.connected.should.be.true();
         });
     });
 });
