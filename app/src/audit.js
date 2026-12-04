@@ -69,11 +69,32 @@ class Audit {
         try {
             const stat = fs.statSync(this.file);
             if (stat.size < MAX_BYTES) return;
-            fs.renameSync(this.file, `${this.file}.1`); // 旧的 .1 被丢弃
+            this.rotate();
             log.info('Audit trail rotated', { file: this.file });
         } catch (err) {
             if (err.code !== 'ENOENT') log.warn('Audit rotate check failed', { error: err.message });
         }
+    }
+
+    /**
+     * 轮转：<file> → <file>.1（旧的 .1 被丢弃）。rename 是首选（原子）；
+     * Docker 把审计文件作为单文件 bind mount 时 rename 挂载点会失败
+     * （EBUSY / EXDEV / EPERM——与 fsUtil 的原子写回退同一类情况），
+     * 回退为「复制出 .1 再把原文件截断」：覆盖挂载文件的内容是允许的，
+     * 换掉它的 inode 不行。回退不是原子的——复制与截断之间崩溃最坏
+     * 丢掉这几毫秒内的事件，远好于永不轮转
+     * （specs/audit-trail.md 的 R4）。
+     */
+    rotate() {
+        const previous = `${this.file}.1`;
+        try {
+            fs.renameSync(this.file, previous);
+            return;
+        } catch (err) {
+            if (!['EBUSY', 'EXDEV', 'EPERM'].includes(err.code)) throw err;
+        }
+        fs.copyFileSync(this.file, previous);
+        fs.truncateSync(this.file, 0);
     }
 
     /** 把已有审计文件的尾部行载入内存。 */

@@ -319,8 +319,12 @@ function registerSignaling(
                         await sendToRoom(room_id, socket.id, 'roomAction', { peer_name, action });
                         break;
                     default:
-                        break;
+                        return;
                 }
+                // 只有主持人的一次已知动作能走到这里：它改变了谁能进房，
+                // 值得与踢人同等级地留痕。密码只进内存状态，绝不入审计
+                // （specs/audit-trail.md）
+                audit.record('hostRoomAction', { channel: room_id, by: peer_name, action });
             } catch (err) {
                 log.error('Room action', toJson(err));
             }
@@ -385,6 +389,12 @@ function registerSignaling(
                 presenters[room_id][peer_id]['peer_name'] = name;
             }
             log.info('[' + socket.id + '] host renamed peer', { room_id, peer_id, from: old, to: name });
+            audit.record('hostRename', {
+                channel: room_id,
+                by: peers[room_id][senderUuid].peer_name,
+                target: old,
+                to: name,
+            });
 
             // 所有人（含 host）都收到更新——host 的成员列表
             // 与聊天提示也必须跟随（sendToRoom 会跳过发送者）
@@ -472,6 +482,12 @@ function registerSignaling(
             const presenterActions = ['muteAudio', 'ejectAll'];
             if (presenterActions.includes(peer_action)) {
                 if (presenters[room_id]?.[senderUuid]?.is_presenter !== true) return;
+                audit.record('hostPeerAction', {
+                    channel: room_id,
+                    by: peers[room_id][senderUuid].peer_name,
+                    action: peer_action,
+                    target: isPeerInRoom(room_id, peer_id) ? peers[room_id][peer_id].peer_name : config.peer_name,
+                });
             }
 
             const targetName = isPeerInRoom(room_id, peer_id) ? peers[room_id][peer_id].peer_name : config.peer_name;

@@ -1083,4 +1083,66 @@ describe('test-server (signaling integration)', function () {
             received[9].should.equal(avatar(9));
         });
     });
+
+    describe('10. host actions reach the audit trail (specs/audit-trail.md)', () => {
+        it('should audit lock / rename / mute / kick — and never the lock password', async () => {
+            const room = freshRoom('hsaudit');
+            const created = await adminApi('POST', '/api/admin/channels', {
+                id: room,
+                name: 'Host Audit',
+                hosts: [{ username: 'mod', password: 'mod-pw' }],
+            });
+            created.status.should.equal(201);
+            const login = await fetch(URL + '/api/host/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ channelId: room, username: 'mod', password: 'mod-pw' }),
+            });
+            const { token } = await login.json();
+            const host = track(connect());
+            host.emit('join', { ...joinPayload(room, crypto.randomUUID(), 'mod'), peer_token: token });
+            await once(host, 'serverInfo');
+            const guestUuid = crypto.randomUUID();
+            const guest = track(connect());
+            guest.emit('join', joinPayload(room, guestUuid, 'guest'));
+            await once(guest, 'serverInfo');
+
+            // 非主持人的同类动作被门禁拒绝：不产生审计
+            guest.emit('roomAction', { room_id: room, action: 'lock', password: 'not-a-host' });
+            await wait(100);
+
+            const LOCK_PW = 'lock-pw-must-not-leak';
+            host.emit('roomAction', { room_id: room, action: 'lock', password: LOCK_PW });
+            await once(guest, 'roomAction', 2000);
+            host.emit('roomAction', { room_id: room, action: 'unlock' });
+            await once(guest, 'roomAction', 2000);
+            host.emit('roomAction', { room_id: room, action: 'joinLockOn' });
+            await once(guest, 'roomAction', 2000);
+            host.emit('roomAction', { room_id: room, action: 'joinLockOff' });
+            await once(guest, 'roomAction', 2000);
+            host.emit('peerRename', { room_id: room, peer_id: guestUuid, peer_name_new: 'renamed' });
+            await once(guest, 'peerName', 2000);
+            host.emit('peerAction', { room_id: room, peer_id: guestUuid, peer_action: 'muteAudio' });
+            await once(guest, 'peerAction', 2000);
+            host.emit('kickOut', { room_id: room, peer_id: guestUuid, peer_kicked_reason: 'audit test' });
+            await once(guest, 'kickOut', 2000);
+
+            const raw = fs.readFileSync(process.env.VC_AUDIT_FILE, 'utf8');
+            raw.includes(LOCK_PW).should.be.false(); // R3：密码只进内存状态
+            raw.includes('not-a-host').should.be.false();
+            const events = raw
+                .split('\n')
+                .filter(Boolean)
+                .map((line) => JSON.parse(line))
+                .filter((entry) => entry.channel === room);
+            const pick = (name) => events.filter((entry) => entry.event === name);
+
+            pick('hostRoomAction')
+                .map((entry) => entry.action)
+                .should.eql(['lock', 'unlock', 'joinLockOn', 'joinLockOff']); // R2：访客那一次不在
+            pick('hostRename')[0].should.have.properties({ by: 'mod', target: 'guest', to: 'renamed' });
+            pick('hostPeerAction')[0].should.have.properties({ by: 'mod', action: 'muteAudio', target: 'renamed' });
+            pick('hostKick')[0].should.have.properties({ by: 'mod', target: 'renamed' });
+        });
+    });
 });
