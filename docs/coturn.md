@@ -29,6 +29,8 @@ tcp-listening-port=3478
 # 其余监听/证书/Realm 配置不变
 ```
 
+**公网部署别忘了加固**：TURN 凭证会随每次 `join` 下发给浏览器，持有者本可以把它当成进入服务器内网的跳板。`coturn/turnserver.template.conf` 末尾的 `denied-peer-ip`（环回、私有、链路本地与 CGNAT 网段）与 `no-multicast-peers` 就是为此准备的；若 TURN 与客户端同处一个内网，删掉覆盖该网段的那一行。
+
 ### 2. 本服务侧（.env）
 
 ```env
