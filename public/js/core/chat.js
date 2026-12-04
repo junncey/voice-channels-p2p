@@ -45,6 +45,8 @@ const TIME_GAP_MS = 5 * 60 * 1000;
  * @param {function(object): void} [options.onReact] ({name, ts, emoji, on})——回应被切换
  * @param {function(number): string} [options.jumpNewText] (n) -> 「n 条新消息」胶囊文案
  * @param {string}  [options.jumpText] 回到底部胶囊文案
+ *   对外另有 newestTs() / mergeCatchUp()：重连后补齐断线期间的缺口
+ *   （specs/chat-history.md 的 R5）。
  */
 export function initChat(
     container,
@@ -326,6 +328,110 @@ export function initChat(
             shown++;
         }
         if (shown && dividerText) add({ text: dividerText, system: true });
+    }
+
+    // ----- 重连补齐（specs/chat-history.md 的 R5） -----
+
+    /** 对回「期间被编辑或撤回的行」时允许的时钟偏差。 */
+    const CATCH_UP_SKEW_MS = 60 * 1000;
+
+    /** 一组图片的签名：data URL 的长度与尾部——足以区分不同的图，且不必比较整串。 */
+    function imagesSignature(sources) {
+        return sources.map((src) => `${src.length}:${src.slice(-32)}`).join('|');
+    }
+
+    /** 已渲染消息行的快照：行的 data-* 属性就是它的可比较形态。 */
+    function renderedRows() {
+        return [...container.querySelectorAll('.msg[data-ts]')].map((row) => ({
+            row,
+            name: row.dataset.name || '',
+            ts: Number(row.dataset.ts),
+            text: row.dataset.text || '',
+            sig: imagesSignature(
+                [...row.querySelectorAll('.msg-images img')].map((img) => img.getAttribute('src') || '')
+            ),
+            deleted: !!row._deleted,
+            claimed: false,
+        }));
+    }
+
+    const catchUpKey = (name, text, sig) => `${name}\u0001${text}\u0001${sig}`;
+
+    /** 已渲染最新一行的 ts（本端乐观渲染的行用的是本地时钟，补齐时会留出回看窗口）。 */
+    function newestTs() {
+        let newest = 0;
+        for (const row of container.querySelectorAll('.msg[data-ts]')) {
+            const ts = Number(row.dataset.ts);
+            if (Number.isFinite(ts) && ts > newest) newest = ts;
+        }
+        return newest;
+    }
+
+    /**
+     * 把补齐页并入列表。实时行的 ts 是发送者的时钟、留存行是服务器的
+     * ——两边有时钟偏差，去重不能按 ts：同昵称、同正文、同图片签名的行
+     * 视为同一条（按出现次数配对）；期间被编辑或撤回的行按「同昵称、
+     * 未撤回、未被配对、ts 相差不超过 CATCH_UP_SKEW_MS 且唯一」对回
+     * 已渲染的那一条并应用最终状态，对不上或候选不唯一则作为新行
+     * 追加——不猜。行的校验规则与 addHistory 相同；补齐的行按历史行
+     * 渲染，不触发提示音与通知。
+     * @param {Array<{name:string,text:string,imgs?:string[],self?:boolean,time:Date}>} messages
+     * @param {object} [options]
+     * @param {string} [options.imageAlt] 持久化图片的 alt/title
+     */
+    function mergeCatchUp(messages, { imageAlt = 'image' } = {}) {
+        const rendered = renderedRows();
+        /** key -> 尚未配对的已渲染行（未撤回的） */
+        const available = new Map();
+        for (const item of rendered) {
+            if (item.deleted) continue;
+            const key = catchUpKey(item.name, item.text, item.sig);
+            if (!available.has(key)) available.set(key, []);
+            available.get(key).push(item);
+        }
+
+        const fresh = [];
+        for (const msg of Array.isArray(messages) ? messages : []) {
+            if (!msg || typeof msg !== 'object') continue;
+            const time = msg.time instanceof Date && !isNaN(msg.time) ? msg.time : new Date();
+            const text = typeof msg.text === 'string' ? msg.text : '';
+            const images = validImages(msg.imgs);
+            if (!text && !images.length && !msg.deleted) continue;
+            const sig = imagesSignature(images);
+
+            // 已经渲染过同一条 → 只同步回应
+            const twin = available.get(catchUpKey(msg.name, text, sig))?.pop();
+            if (twin) {
+                twin.claimed = true;
+                if (msg.reactions) reactMessage({ name: twin.name, ts: twin.ts, reactions: msg.reactions });
+                continue;
+            }
+
+            // 期间被编辑或撤回的行：对回时间邻近且唯一的同作者行
+            if (msg.deleted || msg.edited) {
+                const ts = time.getTime();
+                const candidates = rendered.filter(
+                    (item) =>
+                        !item.claimed &&
+                        !item.deleted &&
+                        item.name === msg.name &&
+                        Math.abs(item.ts - ts) <= CATCH_UP_SKEW_MS
+                );
+                if (candidates.length === 1) {
+                    const [target] = candidates;
+                    target.claimed = true;
+                    if (msg.deleted) {
+                        deleteMessage({ name: target.name, ts: target.ts });
+                    } else {
+                        editMessage({ name: target.name, ts: target.ts, text });
+                        if (msg.reactions) reactMessage({ name: target.name, ts: target.ts, reactions: msg.reactions });
+                    }
+                    continue;
+                }
+            }
+            fresh.push(msg);
+        }
+        if (fresh.length) addHistory(fresh, { imageAlt });
     }
 
     /** 文本节点/气泡（含 @提及高亮）——渲染器在 chatShared */
@@ -873,6 +979,8 @@ export function initChat(
         add,
         addHistory,
         prependHistory,
+        mergeCatchUp,
+        newestTs,
         setHistoryFooter,
         addImage,
         openBatch,

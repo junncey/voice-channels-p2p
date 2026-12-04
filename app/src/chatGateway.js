@@ -202,13 +202,17 @@ function createChatGateway({ rooms, chatStore, channelStore, audit, log }) {
          * 绝不能空转磁盘。
          */
         socket.on('chatPage', (cfg, ack) => {
-            const ctx = roomSender(socket, cfg, { sanitize: false }); // 只读：仅 before/count 字段
+            const ctx = roomSender(socket, cfg, { sanitize: false }); // 只读：仅 before/after 字段
             if (!ctx) return;
             if (isChatPageFlooded(socket.id)) return;
             const before = Number.isFinite(ctx.config.before) && ctx.config.before > 0 ? ctx.config.before : 0;
+            // 正向补齐的下界游标（specs/chat-history.md 的 R5）：为正数时
+            // 返回严格晚于它的最旧一页
+            const after = Number.isFinite(ctx.config.after) && ctx.config.after > 0 ? ctx.config.after : 0;
             const page = chatStore.history(ctx.config.room_id, {
                 persistent: !channelStore.isTemp(ctx.config.room_id),
                 before,
+                after,
             });
             if (typeof ack === 'function') ack(page);
         });

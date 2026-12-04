@@ -471,18 +471,23 @@ class ChatStore {
      * `hasMore` 表示存储里
      * 是否还有更旧的行
      * （已被 MAX_MESSAGES 移出的行永久消失，不计数）。
+     * `after`（一个 ts）为正数时改为正向补齐
+     * （specs/chat-history.md 的 R5）：只考虑严格更晚的行，
+     * 从该范围最旧的一端取一页，`hasMore` 表示其后还有更新的行。
      */
-    history(id, { persistent = true, before = 0, limit = CHAT_PAGE_SIZE, maxBytes = MAX_SEND_BYTES } = {}) {
+    history(id, { persistent = true, before = 0, after = 0, limit = CHAT_PAGE_SIZE, maxBytes = MAX_SEND_BYTES } = {}) {
         if (!ID_PATTERN.test(id) || this.retentionMs(id) <= 0) return { messages: [], hasMore: false };
         const entry = this.entry(id, { persistent });
         this.trimEntry(entry, id);
 
         const messages = entry.messages;
+        const count = Number.isFinite(limit) && limit > 0 ? limit : CHAT_PAGE_SIZE;
+        if (Number.isFinite(after) && after > 0) return this.historyAfter(messages, after, count, maxBytes);
+
         let end = messages.length;
         if (Number.isFinite(before) && before > 0) {
             while (end > 0 && messages[end - 1].ts >= before) end--;
         }
-        const count = Number.isFinite(limit) && limit > 0 ? limit : CHAT_PAGE_SIZE;
         const start = Math.max(0, end - count);
 
         const picked = [];
@@ -504,6 +509,25 @@ class ChatStore {
         }
         const first = end - picked.length;
         return { messages: messages.slice(first, end), hasMore: first > 0 };
+    }
+
+    /** ts 严格晚于 after 的行里最旧的一页；hasMore 表示其后还有更新的行。 */
+    historyAfter(messages, after, count, maxBytes) {
+        let start = 0;
+        while (start < messages.length && messages[start].ts <= after) start++;
+        let end = start;
+        let used = 0;
+        while (end < messages.length && end - start < count) {
+            const size = events.estimateBytes(messages[end]);
+            // 至少给出一行（否则游标永不前进）；其后受字节预算约束
+            if (end > start && used + size > maxBytes) break;
+            used += size;
+            end++;
+        }
+        // 页边界不切开同 ts 的组：游标只是 ts，被切开的组的
+        // 其余部分下一页永远寻址不到
+        while (end < messages.length && messages[end].ts === messages[end - 1].ts) end++;
+        return { messages: messages.slice(start, end), hasMore: end < messages.length };
     }
 
     /**

@@ -1178,4 +1178,34 @@ describe('test-server (signaling integration)', function () {
             should.equal(res.headers.get('x-powered-by'), null);
         });
     });
+
+    describe('12. forward paging for reconnect catch-up (specs/chat-history.md R5)', () => {
+        it('should ack the oldest page strictly after the lower-bound cursor', async () => {
+            const room = freshRoom('fwd');
+            const a = track(connect());
+            a.emit('join', joinPayload(room, crypto.randomUUID(), 'pager'));
+            await once(a, 'serverInfo');
+            // 每条间隔一拍：ts 各不相同（同一毫秒的行会成组随页）
+            for (let i = 0; i < 12; i++) {
+                a.emit('chat', { room_id: room, msg: `m${i}` });
+                await wait(4);
+            }
+            const page = (payload) =>
+                new Promise((resolve) =>
+                    a
+                        .timeout(4000)
+                        .emit('chatPage', { room_id: room, ...payload }, (err, res) => resolve(err ? null : res))
+                );
+
+            const first = await page({ after: 1 });
+            first.messages.map((m) => m.text).should.eql(Array.from({ length: 10 }, (_, i) => `m${i}`));
+            first.hasMore.should.be.true();
+
+            const rest = await page({ after: first.messages.at(-1).ts });
+            rest.messages.map((m) => m.text).should.eql(['m10', 'm11']);
+            rest.hasMore.should.be.false();
+
+            (await page({ after: rest.messages.at(-1).ts })).messages.should.be.empty(); // 已追平
+        });
+    });
 });

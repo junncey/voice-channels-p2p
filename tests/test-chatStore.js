@@ -971,4 +971,69 @@ describe('test-chatStore', () => {
             }
         });
     });
+
+    describe('9. forward paging for reconnect catch-up (specs/chat-history.md R5)', () => {
+        const base = Date.now() - 60 * 1000;
+        const texts = (page) => page.messages.map((m) => m.text);
+
+        /** 铺 n 行 ts 唯一且递增的历史。 */
+        function seed(name, n) {
+            store = newStore(name);
+            for (let i = 0; i < n; i++) store.append('room1', { name: 'a', text: `m${i}` }, { ts: base + i });
+        }
+
+        it('should return the oldest page strictly after the cursor, oldest-first', () => {
+            seed('forward', 25);
+            const page = store.history('room1', { after: base + 3 });
+            texts(page).should.eql(Array.from({ length: 10 }, (_, i) => `m${i + 4}`));
+            page.hasMore.should.be.true();
+        });
+
+        it('should advance the cursor across pages without duplicates or gaps', () => {
+            seed('forward-walk', 25);
+            const seen = [];
+            let after = base + 3;
+            for (let hop = 0; hop < 10; hop++) {
+                const page = store.history('room1', { after });
+                seen.push(...texts(page));
+                if (!page.hasMore) break;
+                after = page.messages.at(-1).ts;
+            }
+            seen.should.eql(Array.from({ length: 21 }, (_, i) => `m${i + 4}`));
+        });
+
+        it('should never split a same-ts group at a page boundary', () => {
+            // 游标只是 ts：被切开的组，其余部分下一页永远寻址不到
+            store = newStore('forward-group');
+            for (let i = 0; i < 12; i++) store.append('room1', { name: 'a', text: `g${i}` }, { ts: base + 5 });
+            store.append('room1', { name: 'a', text: 'after' }, { ts: base + 6 });
+
+            const page = store.history('room1', { after: base });
+            texts(page).should.eql(Array.from({ length: 12 }, (_, i) => `g${i}`)); // 整组随页，超出页大小
+            page.hasMore.should.be.true();
+            const next = store.history('room1', { after: page.messages.at(-1).ts });
+            texts(next).should.eql(['after']);
+            next.hasMore.should.be.false();
+        });
+
+        it('should answer an empty page past the newest row', () => {
+            seed('forward-empty', 5);
+            const page = store.history('room1', { after: base + 100 });
+            page.messages.should.be.empty();
+            page.hasMore.should.be.false();
+        });
+
+        it('should still give at least one row when the first row exceeds the byte budget', () => {
+            // 一行都不给的话游标永不前进
+            store = newStore('forward-big');
+            store.append(
+                'room1',
+                { name: 'a', text: '', imgs: [IMG('b1=', 300 * 1024), IMG('b2=', 300 * 1024)] },
+                { ts: base }
+            );
+            const page = store.history('room1', { after: 1, maxBytes: 1024 });
+            page.messages.should.have.length(1);
+            page.hasMore.should.be.false();
+        });
+    });
 });

@@ -31,7 +31,8 @@ export function createSocketEvents({
     $,
 }) {
     // 服务器在每次 join（含重连）时都重放持久化聊天历史 ——
-    // 只有页面加载后的第一块会被渲染
+    // 只有页面加载后的第一块会整页渲染，之后的重放只用于触发补齐
+    // （断线期间的缺口，见下方 catchUp）
     let chatHistorySeen = false;
     // 该历史的向上滚动分页：游标 = 已有最旧行的 ts，
     // hasMore 镜像服务器的报告，loading 保护
@@ -231,6 +232,49 @@ export function createSocketEvents({
         });
     }
 
+    // ----- 重连补齐（specs/chat-history.md 的 R5） -----
+    // 回看窗口：吸收发送者时钟（实时行的 ts）与服务器时钟（留存行的 ts）
+    // 之间的偏差；窗口内已渲染的行由 mergeCatchUp 按内容去重
+    const CATCH_UP_LOOKBACK_MS = 5 * 60 * 1000;
+    const CATCH_UP_MAX_PAGES = 40; // 400 行，超过全部留存上限
+    let catchingUp = false;
+
+    /** 向服务器请求一页留存历史（ack 配对；超时/拒绝时 reject）。 */
+    function requestPage(payload) {
+        return new Promise((resolve, reject) => {
+            s.socket
+                .timeout(8000)
+                .emit('chatPage', { room_id: channelId, ...payload }, (err, res) => (err ? reject(err) : resolve(res)));
+        });
+    }
+
+    /**
+     * 重连后补齐断线期间的缺口：首页以已渲染最新一行为基准（留出回看
+     * 窗口），后续页以服务器返回的最后一行推进游标——不能用已渲染最新
+     * 行，否则回看窗口内的旧行会占满整页，活跃频道里零进展。
+     * 失败（超时）静默结束，下一次重连重放时再试。
+     */
+    async function catchUp() {
+        if (catchingUp || !s.socket) return;
+        catchingUp = true;
+        try {
+            let after = Math.max(0, (s.chat.newestTs?.() || 0) - CATCH_UP_LOOKBACK_MS);
+            for (let page = 0; page < CATCH_UP_MAX_PAGES; page++) {
+                const res = await requestPage({ after });
+                const raw = Array.isArray(res?.messages) ? res.messages : [];
+                const rows = parseHistoryRows(raw);
+                if (rows.length) s.chat.mergeCatchUp(rows, { imageAlt: t('chat.image') });
+                const last = raw.at(-1)?.ts;
+                if (res?.hasMore !== true || !(last > after)) break; // 追平，或游标不再前进
+                after = last;
+            }
+        } catch (err) {
+            console.warn('[chat] catch-up failed', err);
+        } finally {
+            catchingUp = false;
+        }
+    }
+
     function emitJoin() {
         s.socket.emit('join', {
             channel: channelId,
@@ -296,9 +340,12 @@ export function createSocketEvents({
         });
 
         socket.on('chatHistory', (cfg) => {
-            // 重连重放被忽略：活动 DOM 已持有近期上下文，
-            // 再渲染一次会让每行重复
-            if (chatHistorySeen) return;
+            // 重连后的重放不整页渲染（活动 DOM 已持有近期上下文，再渲染
+            // 一次会让每行重复）：只补齐断线期间的缺口
+            if (chatHistorySeen) {
+                catchUp();
+                return;
+            }
             chatHistorySeen = true;
             // 持久化历史的最新一页；更老的页在用户滚到顶部时
             // 按需回拉
