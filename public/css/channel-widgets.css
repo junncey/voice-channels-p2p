@@ -642,6 +642,14 @@
     color: var(--text-2);
 }
 
+.share-helper-download {
+    display: inline-block;
+    margin-top: 4px;
+    color: var(--accent-text);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
 /* ---------- 回复输入条 + @提及自动补全菜单 ---------- */
 
 /* 当前回复 / 编辑上下文固定显示在输入行上方 */

@@ -23,7 +23,7 @@
 
 ### 步骤
 
-1. 取得并启动小工具（自 **v1.11.0** 起 `app-audio-bridge.exe` 随 [Releases](https://github.com/junncey/voice-channels-p2p/releases) 发布，下载后拷走即可双击，免安装；也可自行构建。托盘常驻、无控制台窗口，之后每次使用前跑着即可，页面可以不开）：
+1. 取得并启动小工具（自 **v1.11.0** 起 `app-audio-bridge.exe` 随 [Releases](https://github.com/junncey/voice-channels-p2p/releases) 发布，也可直接[下载 app-audio-bridge.exe](https://github.com/junncey/voice-channels-p2p/releases/latest/download/app-audio-bridge.exe)；下载后拷走即可双击，免安装；也可自行构建。托盘常驻、无控制台窗口，之后每次使用前跑着即可，页面可以不开）：
 
     ```bash
     # 方式一：下载 Releases 附件 app-audio-bridge.exe，双击运行
@@ -43,7 +43,7 @@
 
 ### 排障
 
-- **菜单里提示未检测到小工具**：确认托盘图标在（右下角，可能收进溢出折叠区；`app-audio-bridge.exe` 在跑）；频道页会探测 127.0.0.1:8790~8794（小工具端口顺延范围内）。
+- **菜单里提示未检测到小工具**：确认托盘图标在（右下角，可能收进溢出折叠区；`app-audio-bridge.exe` 在跑）；频道页会探测 127.0.0.1:8790~8794（小工具端口顺延范围内）。还没下载的话，点提示下方的「从 GitHub 下载 app-audio-bridge.exe」（即最新 Release 的附件）。
 - **应用列表为空**：先让目标应用出声（列表按活跃音频会话实时枚举），重新展开即可。
 - **选中后没声**：同名多进程时列表取「播放中」的会话进程；个别受保护进程（带反作弊的游戏）拒绝进程回路采集，目前没有替代路径。
 - **跨源/https 部署**：小工具已带 CORS 与 Private Network 响应头，频道页无论 http 还是 https 都能访问 127.0.0.1。

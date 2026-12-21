@@ -98,13 +98,29 @@ export async function copyText(text) {
 /**
  * 短暂的 toast 通知，堆入页面的 #toasts 容器
  * （index/channel/admin 共用同一标记），稍后自动移除。
+ * @param {string} message
+ * @param {string} [kind]
+ * @param {{href: string, text: string}} [link] 附带的外链（toast 本身不接收
+ *        指针事件，仅链接可点；带链接时停留更久，留出点击时间）
  */
-export function toast(message, kind = '') {
+export function toast(message, kind = '', link = null) {
     const box = $('#toasts');
     if (!box) return;
     const node = el('div', { class: `toast ${kind}`, text: message });
+    if (link) {
+        node.append(
+            ' ',
+            el('a', {
+                class: 'toast-link',
+                href: link.href,
+                target: '_blank',
+                rel: 'noopener noreferrer',
+                text: link.text,
+            })
+        );
+    }
     box.append(node);
-    setTimeout(() => node.remove(), 3200);
+    setTimeout(() => node.remove(), link ? 8000 : 3200);
 }
 
 // ----- 键位显示与校验（按键说话的自定义绑定键用） -----

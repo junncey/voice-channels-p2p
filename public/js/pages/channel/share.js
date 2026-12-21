@@ -28,6 +28,11 @@ import { t } from '/js/core/i18n.js';
 // 避开 8765 等浏览器受限端口——那些端口上 fetch 会 ERR_UNSAFE_PORT）
 const HELPER_PORTS = [8790, 8791, 8792, 8793, 8794];
 
+// 小工具下载地址：GitHub 的 latest/download 会重定向到最新 Release 的
+// 同名附件（每版发版都会上传 app-audio-bridge.exe），不随版本号写死。
+const HELPER_DOWNLOAD_URL =
+    'https://github.com/junncey/voice-channels-p2p/releases/latest/download/app-audio-bridge.exe';
+
 /**
  * @param {object} deps
  * @param {function(): boolean}  deps.isJoined        是否已加入频道
@@ -38,7 +43,7 @@ const HELPER_PORTS = [8790, 8791, 8792, 8793, 8794];
  * @param {function(): void}     deps.applyGate       重新推送麦克风 on-air 状态（轨门控）
  * @param {function(boolean): void} deps.broadcast    告知房间（peerStatus share）
  * @param {function(): void}     deps.refreshBitrate  重新应用 Opus 发送上限
- * @param {function(string, string): void} deps.toast 消息出口
+ * @param {function(string, string, {href: string, text: string}=): void} deps.toast 消息出口（可选第三参：附带链接）
  */
 export function createShareSound(deps) {
     /** @type {MediaStream|null} 我们持有的输出流（display 路径=采集轨；helper 路径=destination 轨） */
@@ -148,7 +153,10 @@ export function createShareSound(deps) {
     async function startHelper(pid, name) {
         const base = await findHelper();
         if (!base) {
-            deps.toast(t('channel.shareHelperMissing'), 'warn');
+            deps.toast(t('channel.shareHelperMissing'), 'warn', {
+                href: HELPER_DOWNLOAD_URL,
+                text: t('channel.shareHelperDownload'),
+            });
             return;
         }
         const hub = await prepare();
@@ -253,5 +261,7 @@ export function createShareSound(deps) {
         stop,
         /** 共享进行中（音频正流入对外混音） */
         active: () => !!stream,
+        /** 小工具下载地址（GitHub Release 附件）：未检测到提示里的链接 */
+        helperDownloadUrl: HELPER_DOWNLOAD_URL,
     };
 }

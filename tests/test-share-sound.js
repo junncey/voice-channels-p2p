@@ -185,4 +185,38 @@ describe('test-share-sound (channel/share.js — 标签页来源)', () => {
         rec.toasts.should.eql([{ msg: 'channel.shareUnsupported', kind: 'warn' }]);
         share.active().should.be.false();
     });
+
+    it('points the missing-helper toast at the GitHub release download link', async () => {
+        const rec = { toasts: [] };
+        const share = createShareSound({
+            isJoined: () => true,
+            ensureVoice: async () => true,
+            getHub: () => null,
+            pipelineReady: () => false,
+            applyGate() {},
+            broadcast() {},
+            refreshBitrate() {},
+            toast: (msg, kind, link) => rec.toasts.push({ msg, kind, link }),
+        });
+        const originalFetch = globalThis.fetch;
+        globalThis.fetch = async () => {
+            throw new Error('no helper');
+        };
+        try {
+            await share.startHelper(1234, 'notepad');
+        } finally {
+            globalThis.fetch = originalFetch;
+        }
+        // 提示里的链接必须直达最新 Release 的 exe 附件（不是仓库内文档路径）
+        share.helperDownloadUrl.should.equal(
+            'https://github.com/junncey/voice-channels-p2p/releases/latest/download/app-audio-bridge.exe'
+        );
+        rec.toasts.should.eql([
+            {
+                msg: 'channel.shareHelperMissing',
+                kind: 'warn',
+                link: { href: share.helperDownloadUrl, text: 'channel.shareHelperDownload' },
+            },
+        ]);
+    });
 });

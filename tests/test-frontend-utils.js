@@ -92,6 +92,33 @@ describe('test-frontend-utils (core/utils.js)', () => {
             .sanitizePeerVolumes({ alice: 'abc', bob: null, carol: {}, dave: NaN, unity: 1, '': 0.5, lone: undefined })
             .should.eql({});
     });
+
+    it('toast() renders an optional external link alongside the message', () => {
+        const doc = global.document;
+        const box = doc.createElement('div');
+        box.id = 'toasts';
+        doc.body.append(box);
+        // 捕获自动移除定时器：断言 DOM 之后再手动触发，别真等 8 秒
+        const originalSetTimeout = global.setTimeout;
+        const timers = [];
+        global.setTimeout = (fn) => timers.push(fn);
+        try {
+            utils.toast('未检测到小工具', 'warn', { href: 'https://example.test/app.exe', text: '从 GitHub 下载' });
+        } finally {
+            global.setTimeout = originalSetTimeout;
+        }
+        const link = box.querySelector('.toast.warn .toast-link');
+        link.should.not.be.null();
+        link.getAttribute('href').should.equal('https://example.test/app.exe');
+        link.getAttribute('target').should.equal('_blank');
+        link.getAttribute('rel').should.equal('noopener noreferrer');
+        link.textContent.should.equal('从 GitHub 下载');
+        box.querySelector('.toast.warn').textContent.should.equal('未检测到小工具 从 GitHub 下载');
+        timers.forEach((fn) => fn());
+        timers.length.should.equal(1);
+        box.childElementCount.should.equal(0);
+        box.remove();
+    });
 });
 
 describe('test-frontend-utils (randomUuid)', () => {

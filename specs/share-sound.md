@@ -39,7 +39,7 @@
 
 ### 来源 2：本机应用
 
-- 探测 helper：依次请求 127.0.0.1:8790~8794 的 `/api/status`（`rate` 字段存在即命中，基地址缓存到页面结束）。未命中提示 `channel.shareHelperMissing`。
+- 探测 helper：依次请求 127.0.0.1:8790~8794 的 `/api/status`（`rate` 字段存在即命中，基地址缓存到页面结束）。未命中提示 `channel.shareHelperMissing`，并附 GitHub 下载链接（`HELPER_DOWNLOAD_URL` → `releases/latest/download/app-audio-bridge.exe`，文案 `channel.shareHelperDownload`；菜单空态渲染为 `<a>`，toast 经 `toast(msg, kind, link)` 附带同一链接）。
 - `POST /api/start`（客户端超时 8s，须长于服务端激活等待 6s，否则提前放弃会留下无主采集）被拒提示 `channel.shareHelperFail`。
 - 拉流播放循环（8 字节帧重组 + 丢帧追赶）与小工具内嵌页 `helper/app-audio-bridge/src/page.html` 是双份手抄，改动须两处同步。
 - 断流 / 小工具退出：pump 捕获后与用户主动停止同路收场。

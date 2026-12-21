@@ -265,8 +265,20 @@ export function createVoice({ s, x, mem, members, audioEls, settings, channelId,
                 }
             }
             if (!apps) {
+                // 提示下面直接给小工具下载链接（GitHub Release 附件）
                 helperList.replaceChildren(
-                    el('div', { class: 'share-helper-empty', text: t('channel.shareHelperMissing') })
+                    el(
+                        'div',
+                        { class: 'share-helper-empty' },
+                        el('div', { text: t('channel.shareHelperMissing') }),
+                        el('a', {
+                            class: 'share-helper-download',
+                            href: x.shareSound.helperDownloadUrl,
+                            target: '_blank',
+                            rel: 'noopener noreferrer',
+                            text: t('channel.shareHelperDownload'),
+                        })
+                    )
                 );
                 return;
             }

@@ -455,6 +455,14 @@ body.has-update-bar .toasts {
     border-color: var(--accent-ring);
 }
 
+/* toast 容器不接收指针事件，附带的链接单独放行才能点开 */
+.toast-link {
+    pointer-events: auto;
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
 /* ---------- 杂项 ---------- */
 
 .hidden {
