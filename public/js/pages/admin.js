@@ -17,6 +17,7 @@ let editingId = null; // null = 新建
 let pendingDelete = null;
 let pendingRestoreFile = null; // 已选、等待确认的 tar.gz（确认框打开期间）
 let settingsSaving = false; // 保存进行中时，避免轮询回填覆盖表单开关
+let captchaChallenge = null; // 当前验证码挑战 { id, imageDark, imageLight }（一次性，失败后换新）
 const expandedRooms = new Set(); // 成员列表子行处于展开状态的频道 ID
 
 boot();
@@ -40,13 +41,22 @@ function bindUi() {
         event.preventDefault();
         $('#loginError').textContent = '';
         try {
-            const { token } = await api.adminLogin($('#adminUser').value.trim(), $('#adminPass').value);
+            const { token } = await api.adminLogin(
+                $('#adminUser').value.trim(),
+                $('#adminPass').value,
+                captchaChallenge?.id,
+                $('#adminCaptcha').value
+            );
             setAdminToken(token);
             showConsole();
-        } catch {
-            $('#loginError').textContent = t('admin.loginFailed');
+        } catch (err) {
+            // 验证码类失败（400）有专属文案；401/429 仍是统一的登录失败文案
+            $('#loginError').textContent = t(err.status === 400 ? 'admin.captchaFailed' : 'admin.loginFailed');
+            loadCaptcha(); // 挑战一次性：任何失败后这个 id 都已作废，换新
         }
     });
+
+    $('#captchaImg').addEventListener('click', loadCaptcha);
 
     $('#logoutBtn').addEventListener('click', () => {
         setAdminToken(null);
@@ -143,7 +153,36 @@ function showLogin() {
     $('#loginView').classList.remove('hidden');
     $('#consoleView').classList.add('hidden');
     $('#adminUser').focus();
+    loadCaptcha();
 }
+
+/** 拉取并渲染登录验证码（挑战语义见 specs/admin-login.md R10）。 */
+async function loadCaptcha() {
+    try {
+        captchaChallenge = await api.getCaptcha();
+        applyCaptchaImage();
+        $('#adminCaptcha').value = '';
+    } catch {
+        captchaChallenge = null;
+        $('#captchaImg').removeAttribute('src');
+        $('#loginError').textContent = t('common.error');
+    }
+}
+
+/** 按当前主题选用同一挑战的深/浅配色（服务端两份几何一致）。 */
+function applyCaptchaImage() {
+    if (!captchaChallenge) return;
+    const img = $('#captchaImg');
+    img.src =
+        document.documentElement.dataset.theme === 'light' ? captchaChallenge.imageLight : captchaChallenge.imageDark;
+    img.alt = t('admin.captchaAlt');
+}
+
+// 主题切换即时换色：换的仍是同一挑战，不重新签发、不清输入
+new MutationObserver(applyCaptchaImage).observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ['data-theme'],
+});
 
 function showConsole() {
     $('#loginView').classList.add('hidden');

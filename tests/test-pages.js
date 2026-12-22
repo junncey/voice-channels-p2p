@@ -71,6 +71,7 @@ async function openPage(htmlFile, respond) {
     set('location', win.location); // i18n 的 resolveLang 读 location.search
     set('localStorage', win.localStorage);
     set('sessionStorage', win.sessionStorage);
+    set('MutationObserver', win.MutationObserver);
     const calls = [];
     set('fetch', async (url, init = {}) => {
         calls.push({ url: String(url), method: init.method || 'GET', headers: init.headers || {} });

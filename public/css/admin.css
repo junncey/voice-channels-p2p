@@ -56,6 +56,32 @@
     text-decoration: none;
 }
 
+/* 登录验证码：图是自带底色的 SVG（<img> 里取不到主题令牌），
+   外框走语义令牌；点击图即换一张（没有独立刷新按钮）。
+   图与 .input 同高（36px，border-box）同圆角同边框，宽度按
+   SVG 固有比例（3:1）自动得出 */
+.captcha-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+.captcha-input {
+    flex: 1;
+    min-width: 0;
+    letter-spacing: 0.12em;
+}
+
+.captcha-img {
+    display: block;
+    flex: none;
+    height: 36px;
+    width: auto;
+    border: 1px solid var(--line);
+    border-radius: var(--r-ctl);
+    cursor: pointer;
+}
+
 /* ---------- 控制台 ---------- */
 
 .admin-topbar {

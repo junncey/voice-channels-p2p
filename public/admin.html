@@ -59,6 +59,21 @@
                                 autocomplete="current-password"
                             />
                         </div>
+                        <div class="field">
+                            <label for="adminCaptcha" data-i18n="admin.captcha">验证码</label>
+                            <div class="captcha-row">
+                                <input
+                                    id="adminCaptcha"
+                                    class="input captcha-input"
+                                    type="text"
+                                    maxlength="8"
+                                    autocomplete="off"
+                                    autocapitalize="characters"
+                                    spellcheck="false"
+                                />
+                                <img id="captchaImg" class="captcha-img" alt="" data-i18n-title="admin.captchaAlt" />
+                            </div>
+                        </div>
                         <p id="loginError" class="login-error" role="alert"></p>
                         <button type="submit" class="btn primary login-btn" data-i18n="admin.login">登录</button>
                     </form>

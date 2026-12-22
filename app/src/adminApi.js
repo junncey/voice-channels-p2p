@@ -38,6 +38,7 @@ function registerAdminApi(
         channelsCfg,
         tempRoomsEnabled,
         loginLimiter,
+        captcha,
         signConsoleToken,
         verifyConsoleToken,
         safeEqualStrings,
@@ -105,13 +106,32 @@ function registerAdminApi(
         next();
     }
 
+    // 登录图形验证码：登录前的第一道闸（挑战语义见
+    // specs/admin-login.md R10）。同一挑战带深浅两套配色，
+    // 前端按主题选用。照常计入全局 /api 限流。
+    app.get('/api/admin/captcha', (req, res) => {
+        if (!consoleEnabled) return res.status(404).json({ error: 'Not found' });
+        const { id, imageDark, imageLight } = captcha.issue();
+        res.set('Cache-Control', 'no-store');
+        res.json({ id, imageDark, imageLight });
+    });
+
     app.post('/api/admin/login', loginLimiter, (req, res) => {
         if (!consoleEnabled) return res.status(404).json({ error: 'Not found' });
         // 与 env 值原文比对——绝不清洗（含标记字符的 env 密码
         // 在此修复之前根本无法登录）；用户名同理，只剔首尾空白
-        const { username, password } = req.body || {};
+        const { username, password, captchaId, captchaText } = req.body || {};
         if (!username || typeof username !== 'string' || !password || typeof password !== 'string') {
             return res.status(400).json({ error: 'Missing username or password' });
+        }
+        // 验证码先过（R9）：缺失/非字符串与验证失败是两种 400；
+        // verify 无论成败都消费挑战——一个挑战绝不能试第二次。
+        // loginLimiter 已在前面计数：验证码失败与凭证失败一样烧额度。
+        if (!captchaId || typeof captchaId !== 'string' || !captchaText || typeof captchaText !== 'string') {
+            return res.status(400).json({ error: 'Missing captcha' });
+        }
+        if (!captcha.verify(captchaId, captchaText)) {
+            return res.status(400).json({ error: 'invalid captcha' });
         }
         // 两项都比完再判定：不因用户名先错而提前返回，
         // 响应时间不泄露用户名是否命中

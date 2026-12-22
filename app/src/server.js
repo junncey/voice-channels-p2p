@@ -50,6 +50,7 @@ const { createRooms } = require('./rooms');
 const { createChatGateway } = require('./chatGateway');
 const { registerSignaling } = require('./signaling');
 const { registerAdminApi } = require('./adminApi');
+const captcha = require('./captcha');
 const { createScheduledBackup, BACKUP_INTERVAL_HOURS, BACKUP_KEEP } = require('./scheduledBackup');
 const { createSocketWhitelist, DENIED_MESSAGE } = require('./ipAccess');
 
@@ -562,6 +563,7 @@ registerAdminApi(app, {
     channelsCfg,
     tempRoomsEnabled,
     loginLimiter,
+    captcha,
     signConsoleToken,
     verifyConsoleToken,
     safeEqualStrings,
